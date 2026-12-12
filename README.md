@@ -31,18 +31,21 @@ des données personnelles ; ne l'activer que pour le diagnostic.
 
 ## 🤖 Configuration de l'IA - Option Gratuite (Recommandée)
 
-### Mode 1 : Ollama Local avec Qwen 3.5:9b
+### Mode 1 : Local AI avec Ollama
 
 **Installation :**
 ```powershell
 ollama pull qwen3.5:9b          # Télécharge le modèle (8-10 min la première fois)
 ```
 
-**Configuration automatique :** Les fichiers sont déjà configurés ! Après avoir téléchargé Qwen :
+Configurez `OLLAMA_MODEL` dans `.env.local` avec le nom du modèle installé
+(par défaut `qwen3.5:9b`), puis redémarrez l'application :
 
     npm run dev
 
-Le projet utilise Qwen 3.5:9b pour analyser les offres et CV.
+Le modèle configuré est affiché sur la page de l'offre. Chaque nouvelle analyse
+enregistre aussi le modèle utilisé ; pour les analyses existantes, ce modèle
+reste inconnu jusqu'à leur actualisation.
 
 ### 🌐 Fonctionne avec le Greasemonkey - Stockage Autonome !
 

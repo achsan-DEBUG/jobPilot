@@ -4,11 +4,10 @@ import { Analysis } from "@/lib/analysis";
 import { logger } from "@/lib/logger";
 
 const ollamaBaseUrl = "http://localhost:11434";
-const LLM_TIMEOUTE_MS = 200000; //  pour les modèles locaux (Qwen, Mistral, etc.)
-// Utilisation UNIQUEMENT de Qwen 3.5:9b (déjà installé par l'utilisateur)
-const model = process.env.OLLAMA_MODEL || "qwen3.5:9b";
+const LLM_TIMEOUTE_MS = 200000;
+export const localAiModel = process.env.OLLAMA_MODEL || "qwen3.5:9b";
 
-export async function analyseQwen(offer: string, profile: string): Promise<z.infer<typeof Analysis>> {
+export async function analyseLocalAi(offer: string, profile: string): Promise<z.infer<typeof Analysis>> {
   const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
 
 Règles :
@@ -28,7 +27,7 @@ ${offer}
 ${profile}
 </profil>`;
 
-  console.log(`🤖 Analyse Qwen avec modèle : ${model}...`);
+  logger.info(`🤖 Analyse Local AI avec modèle : ${localAiModel}...`);
 
   // Timeout court pour modèles locaux - ils varient en performance
   const controller = new AbortController();
@@ -39,7 +38,7 @@ ${profile}
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: model,   // Qwen UNIQUEMENT (pas de Mistral)
+        model: localAiModel,
         messages: [{ role: "user", content: prompt }],
         stream: false,
         options: { 
@@ -58,7 +57,11 @@ ${profile}
       throw new Error(`Ollama indisponible (erreur ${r.status})`);
     }
 
-    const data = await r.json();
+    const data = z.object({
+      model: z.string().min(1).optional(),
+      message: z.object({ content: z.string() }),
+    }).parse(await r.json());
+    const model = data.model ?? localAiModel;
     
     // Nettoyer - retirer markdown si présent
     let jsonStr = data.message.content;
@@ -71,9 +74,9 @@ ${profile}
       const result = JSON.parse(jsonStr);
       
       // Validation Zod stricte
-      const parsed = Analysis.parse(result);
-      console.log("✅ Analyse réussie avec score:", parsed.score);
-      return parsed;
+      const parsed = Analysis.omit({ model: true }).parse(result);
+      logger.info("✅ Analyse réussie avec score:", parsed.score);
+      return { ...parsed, model };
       
     } catch (parseError) {
       logger.warn("❌ Erreur parsing JSON :", parseError);
@@ -85,8 +88,9 @@ ${profile}
         if (scoreMatch && scoreMatch[1]) {
           logger.warn("🎯 Score extrait:", scoreMatch[1]);
           return Analysis.parse({
+            model,
             score: parseInt(scoreMatch[1], 10),
-            resume: ["Analyse Qwen"],
+            resume: ["Analyse Local AI"],
             experience: "Non précisée",
             seniorite: "Non précisée",
             justification: "Score extrait directement de la réponse",
@@ -98,13 +102,14 @@ ${profile}
           });
         }
       } catch (e) {
-        console.warn("Échec extraction score");
+        logger.warn("Échec extraction score", e);
       }
 
       // Fallback basique mais valide
       const fallback = Analysis.parse({
+        model,
         score: 65,
-        resume: ["Analyse Qwen"],
+        resume: ["Analyse Local AI"],
         experience: "Non précisée",
         seniorite: "Non précisée",
         justification: "Score par défaut en cas d'erreur de parsing",
@@ -123,14 +128,14 @@ ${profile}
     clearTimeout(timeoutId);
 
     if (error instanceof Error && error.name === "AbortError") {
-      console.error(`⏱️ Timeout après ${LLM_TIMEOUTE_MS / 1000}s`);
-      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que qwen3.5:9b est installé.`);
+      logger.error(`⏱️ Timeout après ${LLM_TIMEOUTE_MS / 1000}s`);
+      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que ${localAiModel} est installé.`);
     }
 
     // Autres erreurs (réseau, format, etc.)
-    console.error("❌ Erreur Qwen :", error);
+    logger.error("❌ Erreur Local AI :", error);
     throw error;
   }
 }
 
-export default { analyseQwen };
+export default { analyseLocalAi };

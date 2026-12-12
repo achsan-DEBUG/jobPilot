@@ -101,7 +101,7 @@ GEMINI_ENVOI=oui                  # Mode test pour voir les prompts en console
 |---------|--------|-------------|
 | `lib/ollama.ts` ✨ | CONFIGURÉ | Utilise UNIQUEMENT qwen3.5:9b (pas de Mistral) |
 | `.env.local` ✍️ | CONFIGURÉ | `OLLAMA_MODEL=qwen3.5:9b` |
-| `app/actions.ts` | COMPATIBLE | Utilise analyseQwen() de lib/ollama.ts |
+| `app/actions.ts` | COMPATIBLE | Utilise analyseLocalAi() de lib/ollama.ts |
 
 ---
 

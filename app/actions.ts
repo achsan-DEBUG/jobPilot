@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, STATUSES } from "@/lib/db";
-import { analyseQwen } from "@/lib/ollama";
+import { analyseLocalAi } from "@/lib/ollama";
 const t = z.string().trim().max(30000).default("");
 const Offer = z.object({ title: t.pipe(z.string().min(1)), company: t.pipe(z.string().min(1)), location: t, contract: t, remote: t, salary: t, description: t, notes: t, url: z.union([z.literal(""), z.string().url().startsWith("http")]), status: z.string().refine(s => STATUSES.includes(s)) });
 export async function save(f: FormData) {
@@ -37,7 +37,7 @@ export async function runAnalysis(f: FormData) {
       .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
       .replace(/(\+33|0)[ .~]?[1-9]([ .~-]?\d{2}){4}/g, "[téléphone]");
     if (!o.description || !profile) throw new Error("Renseignez d'abord la description de l'offre et importez votre CV maître dans « Mes CV ».");
-    const a = await analyseQwen(`Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`, profile);
+    const a = await analyseLocalAi(`Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`, profile);
     await db.jobOffer.update({ where: { id }, data: { score: a.score, analysis: JSON.stringify(a) } });
   } catch (e) { error = e instanceof Error && e.name === "Error" ? e.message : "L'analyse a échoué (réseau ou réponse invalide). Réessayez."; }
   revalidatePath("/", "layout");

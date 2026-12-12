@@ -3,6 +3,7 @@ import { z } from "zod";
 const list = z.array(z.string());
 
 export const Analysis = z.object({
+  model: z.string().min(1).optional(),
   resume: list,
   experience: z.string(),
   seniorite: z.string(),

@@ -11,8 +11,8 @@ J'ai créé/modifié les fichiers suivants pour vous :
 | `lib/ollama.ts` | ✍️ CRÉÉ | Nouvelle API locale Qwen |
 | `.env.example` | ✍️ MODIFIÉ | Ajout des variables Ollama |
 | `.env.local` | ✍️ MODIFIÉ | Configuration par défaut Ollama |
-| `lib/db.ts` | ✍️ MODIFIÉ | Import de analyseQwen |
-| `app/actions.ts` | ✍️ MODIFIÉ | Appel à analyseQwen |
+| `lib/db.ts` | ✍️ MODIFIÉ | Import de analyseLocalAi |
+| `app/actions.ts` | ✍️ MODIFIÉ | Appel à analyseLocalAi |
 | `README.md` | ✍️ MODIFIÉ | Instructions mises à jour |
 | `Ollama-Setup.md` | ✍️ CRÉÉ | Documentation détaillée |
 
@@ -125,9 +125,9 @@ JobPilot/
 ├── lib/
 │   ├── ollama.ts              ← NOUVELLE : API Qwen local ✨
 │   ├── gemini.ts              ← (optionnel, Google cloud)
-│   └── db.ts                  ← Import de analyseQwen
+│   └── db.ts                  ← Import de analyseLocalAi
 ├── app/
-│   ├── actions.ts             ← Utilisation de analyseQwen
+│   ├── actions.ts             ← Utilisation de analyseLocalAi
 │   └── ...
 ├── .env.local                 ← Config par défaut : Ollama + GEMINI_ENVOI=oui
 ├── .env.example               ← Template avec les deux options

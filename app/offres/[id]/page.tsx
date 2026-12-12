@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Analysis } from "@/lib/analysis";
+import { localAiModel } from "@/lib/ollama";
 import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
 import { SubmitButton } from "../../submit-button";
@@ -106,8 +107,9 @@ export default async function Offre({ params, searchParams }: {
       <section className="card space-y-6" id="analyse-section">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">Qwen · Ollama local</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">Local AI · {localAiModel}</p>
             <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
+            {a && <p className="mt-1 text-sm text-slate-500">Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}</p>}
             <p className="mt-1 text-sm text-slate-500">Comparez l’annonce à votre CV maître et repérez les améliorations possibles.</p>
           </div>
           {a && <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">Analyse disponible</span>}
@@ -157,7 +159,7 @@ export default async function Offre({ params, searchParams }: {
             {!masterCv && <p className="mb-3 text-sm text-slate-600">Importez d’abord votre CV maître dans <Link href="/cv" className="font-semibold text-indigo-700 underline">Mes CV</Link>.</p>}
             <form action={runAnalysis} className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <input type="hidden" name="id" value={o.id} />
-              <SubmitButton pendingText="Analyse en cours…" disabled={!canAnalyse}>Analyser avec Qwen</SubmitButton>
+              <SubmitButton pendingText="Analyse en cours…" disabled={!canAnalyse}>Analyser avec Local AI</SubmitButton>
               {(!o.description || !masterCv) && <Link href={!o.description ? `/offres/${id}?modifier=1` : "/cv"} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">{!o.description ? "Compléter l’offre" : "Importer mon CV"} →</Link>}
             </form>
           </div>

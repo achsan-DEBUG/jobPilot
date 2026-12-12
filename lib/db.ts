@@ -5,4 +5,4 @@ export const STATUSES = ["À analyser","À postuler","Candidature envoyée","Ent
 export const FIELDS = [["title","Intitulé du poste"],["company","Entreprise"],["location","Localisation"],["contract","Type de contrat"],["remote","Télétravail / hybride / présentiel"],["salary","Salaire"],["url","URL de l'annonce"]] as const;
 
 // Import de la fonction d'analyse locale
-export { analyseQwen } from "./ollama";
+export { analyseLocalAi } from "./ollama";

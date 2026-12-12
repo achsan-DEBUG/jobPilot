@@ -45,8 +45,8 @@ J'ai déjà créé/modifié les fichiers suivants pour vous :
 1. ✅ **lib/ollama.ts** - Nouvelle API locale Qwen
 2. ✅ **.env.example** - Template de configuration
 3. ✅ **.env.local** - Votre configuration active
-4. ✅ **lib/db.ts** - Import de analyseQwen
-5. ✅ **app/actions.ts** - Utilisation de analyseQwen
+4. ✅ **lib/db.ts** - Import de analyseLocalAi
+5. ✅ **app/actions.ts** - Utilisation de analyseLocalAi
 
 ## 🎯 Étapes pour utiliser JobPilot avec Ollama
 
