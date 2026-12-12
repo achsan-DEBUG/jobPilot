@@ -9,6 +9,26 @@ Dans le terminal VS Code, depuis le dossier JobPilot :
 
 Ouvrir http://127.0.0.1:3000.
 
+## Logs backend
+
+Configurer `LOG_LEVEL=INFO` dans `.env.local`, puis redémarrer le serveur.
+Les niveaux disponibles sont `ERROR`, `WARN`, `INFO` (par défaut), `DEBUG` et
+`TRACE`. Le niveau choisi inclut les niveaux moins verbeux : `INFO` affiche
+également `ERROR` et `WARN`. Une valeur invalide provoque une erreur explicite.
+
+Utiliser `logger` de `lib/logger.ts` côté serveur avec les méthodes `error`,
+`warn`, `info`, `debug` et `trace`. Les arguments et substitutions (`%s`, `%d`,
+objets, erreurs, etc.) suivent le comportement de `console.log`.
+Format : `[2026-12-12T19:30:50] [INFO] message`, avec le niveau coloré en ANSI.
+Couleurs : `ERROR` rouge, `WARN` orange (terminal compatible 256 couleurs),
+`INFO` bleu, `DEBUG` gris clair et `TRACE` gris foncé.
+La date est en UTC, à la seconde, sans suffixe de fuseau horaire.
+Les erreurs sont écrites sur stderr, les autres logs sur stdout sauf `WARN`,
+également écrit sur stderr.
+
+`TRACE` affiche les prompts et extraits de réponses IA, qui peuvent contenir
+des données personnelles ; ne l'activer que pour le diagnostic.
+
 ## 🤖 Configuration de l'IA - Option Gratuite (Recommandée)
 
 ### Mode 1 : Ollama Local avec Qwen 3.5:9b

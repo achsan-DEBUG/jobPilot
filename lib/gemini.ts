@@ -1,5 +1,6 @@
 import "server-only";
 import { Analysis } from "@/lib/analysis";
+import { logger } from "@/lib/logger";
 export { Analysis } from "@/lib/analysis";
 export async function analyse(offer: string, profile: string) {
   const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
@@ -21,8 +22,8 @@ ${offer}
 <profil>
 ${profile}
 </profil>`;
-  console.log(prompt);
-  if (process.env.GEMINI_ENVOI !== "oui") throw new Error("Mode test : prompt affiché dans le terminal, rien n’a été envoyé à Gemini.");
+  logger.trace(prompt);
+  if (process.env.GEMINI_ENVOI !== "oui") throw new Error("Mode test : prompt journalisé au niveau TRACE, rien n’a été envoyé à Gemini.");
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Clé GEMINI_API_KEY absente de .env.local.");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"}:generateContent`, {

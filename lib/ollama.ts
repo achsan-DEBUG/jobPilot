@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { Analysis } from "@/lib/analysis";
+import { logger } from "@/lib/logger";
 
 const ollamaBaseUrl = "http://localhost:11434";
 const LLM_TIMEOUTE_MS = 200000; //  pour les modèles locaux (Qwen, Mistral, etc.)
@@ -53,7 +54,7 @@ ${profile}
 
     if (!r.ok) {
       const errorText = await r.text();
-      console.error("❌ Erreur HTTP Ollama:", errorText);
+      logger.error("❌ Erreur HTTP Ollama:", errorText);
       throw new Error(`Ollama indisponible (erreur ${r.status})`);
     }
 
@@ -63,7 +64,7 @@ ${profile}
     let jsonStr = data.message.content;
     jsonStr = jsonStr.replace(/```json\s*/gi, "").replace(/```/gi, "");
     
-    console.log("✅ Réponse brute reçue (150 premiers chars) :", jsonStr.substring(0, 150));
+    logger.trace("✅ Réponse brute reçue (150 premiers chars) :", jsonStr.substring(0, 150));
 
     try {
       // Parser le JSON
@@ -75,14 +76,14 @@ ${profile}
       return parsed;
       
     } catch (parseError) {
-      console.error("❌ Erreur parsing JSON :", parseError);
-      console.error("Raw response:", jsonStr.substring(0, 250));
+      logger.warn("❌ Erreur parsing JSON :", parseError);
+      logger.trace("Raw response:", jsonStr.substring(0, 250));
 
       // Tenter d'extraire juste le score si c'est la seule chose parsable
       try {
         const scoreMatch = jsonStr.match(/"score":\s*(\d+)/);
         if (scoreMatch && scoreMatch[1]) {
-          console.log("🎯 Score extrait:", scoreMatch[1]);
+          logger.warn("🎯 Score extrait:", scoreMatch[1]);
           return Analysis.parse({
             score: parseInt(scoreMatch[1], 10),
             resume: ["Analyse Qwen"],
@@ -114,7 +115,7 @@ ${profile}
         incertitudes: []
       });
       
-      console.log("⚠️ Fallback utilisé avec score:", fallback.score);
+      logger.warn("⚠️ Fallback utilisé avec score:", fallback.score);
       return fallback;
     }
     
