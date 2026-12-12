@@ -71,7 +71,7 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
               <Link
                 key={v.id}
                 href={`/cv/${v.id}`}
-                className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                className="card-hover group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>

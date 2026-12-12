@@ -13,7 +13,8 @@
     @apply text-base font-semibold tracking-tight text-slate-900;
   }
 
-  button {
+  button,
+  .button-primary {
     @apply cursor-pointer rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none;
   }
 
@@ -43,6 +44,10 @@
 @layer components {
   .card {
     @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6;
+  }
+
+  .card-hover {
+    @apply transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md;
   }
 
   .ok {

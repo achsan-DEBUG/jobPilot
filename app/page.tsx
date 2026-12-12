@@ -56,21 +56,14 @@ export default async function Dashboard() {
             Un aperçu clair de vos candidatures et de vos prochaines étapes.
           </p>
         </div>
-        <Link
-          href="/offres?ajouter=1#nouvelle-offre"
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-        >
+        <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary">
           + Ajouter une offre
         </Link>
       </header>
 
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
-          <Link
-            key={stat.label}
-            href={stat.href}
-            className="card group transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
-          >
+          <Link key={stat.label} href={stat.href} className="card card-hover group">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-slate-500">{stat.label}</p>
@@ -100,10 +93,7 @@ export default async function Dashboard() {
               analyse adaptée à votre CV.
             </p>
           </div>
-          <Link
-            href="/offres?ajouter=1#nouvelle-offre"
-            className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
+          <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary shrink-0">
             Ajouter ma première offre
           </Link>
         </section>
