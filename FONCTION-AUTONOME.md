@@ -2,17 +2,21 @@
 
 ## 💡 Ce que c'est
 
-Le script `jobpilot.user.js` peut maintenant **enregistrer des offres** même lorsque l'application Next.js (`npm run dev`) n'est **pas ouverte**.
+Le script `jobpilot.user.js` peut maintenant **enregistrer des offres** même lorsque l'application
+Next.js (`npm run dev`) n'est **pas ouverte**.
 
 ### Comment ça fonctionne ?
 
 **Avant (mode dépendant) :**
+
 - Le script faisait un appel AJAX à `http://127.0.0.1:3000/api/offres`
 - Si le serveur n'était pas lancé → Erreur 500 / Timeout
 - **Problème :** Impossible d'utiliser JobPilot hors du bureau
 
 **Maintenant (mode autonome) :**
-- Le script stocke les offres dans **IndexedDB** du navigateur (comme un mini-base de données locale)
+
+- Le script stocke les offres dans **IndexedDB** du navigateur (comme un mini-base de données
+  locale)
 - Optionnellement, sauvegarde aussi dans un fichier JSON pour portable
 - Fonctionne **même sans internet ni serveur !**
 
@@ -103,7 +107,8 @@ Pour sauvegarder vos offres :
 
 ## 🔄 Migration vers le serveur
 
-Si vous lancez maintenant `npm run dev`, les offres enregistrées via le mode autonome sont **automatiquement visibles** dans l'application car :
+Si vous lancez maintenant `npm run dev`, les offres enregistrées via le mode autonome sont
+**automatiquement visibles** dans l'application car :
 
 1. Le script essaie aussi de poster vers `http://127.0.0.1:3000/api/offres`
 2. Si serveur accessible → Offre ajoutée en base de données SQLite
@@ -118,13 +123,16 @@ Si vous lancez maintenant `npm run dev`, les offres enregistrées via le mode au
 ### Bouton n'apparaît pas
 
 Vérifiez :
+
 - Tampermonkey est installé ?
-- Le script `jobpilot.user.js` est actif (menu contextuel de Tampermonkey → "Gérer les scripts" → cocher JobPilot)
+- Le script `jobpilot.user.js` est actif (menu contextuel de Tampermonkey → "Gérer les scripts" →
+  cocher JobPilot)
 - Vous êtes sur une page contenant des données type "JobPosting" (ex: LinkedIn, Indeed)
 
 ### "IndexedDB non supporté"
 
 Utilisez un navigateur moderne :
+
 - Chrome 60+ ✅
 - Firefox 55+ ✅
 - Edge 79+ ✅
@@ -143,13 +151,13 @@ const database = window.indexedDB.open('JobPilotOffers');
 
 ## 📊 Comparaison des modes
 
-| Fonctionnalité | Mode autonome | Mode serveur |
-|---------------|--------------|-------------|
-| Enregistrement offre | ✅ Oui (IndexedDB) | ✅ Oui (SQLite) |
-| Sans serveur requis | ✅ Toujours possible | ❌ Nécessite npm run dev |
-| Stockage persistant | ✅ Jusqu'à suppression navigateur | ✅ Persiste en DB SQLite |
-| Portabilité des données | ⚠️ Export manuel requis | ✅ Facile via API |
-| Analyse IA | ❌ Manuelle | ✅ Automatique (Qwen) |
+| Fonctionnalité          | Mode autonome                     | Mode serveur             |
+| ----------------------- | --------------------------------- | ------------------------ |
+| Enregistrement offre    | ✅ Oui (IndexedDB)                | ✅ Oui (SQLite)          |
+| Sans serveur requis     | ✅ Toujours possible              | ❌ Nécessite npm run dev |
+| Stockage persistant     | ✅ Jusqu'à suppression navigateur | ✅ Persiste en DB SQLite |
+| Portabilité des données | ⚠️ Export manuel requis           | ✅ Facile via API        |
+| Analyse IA              | ❌ Manuelle                       | ✅ Automatique (Qwen)    |
 
 ---
 
@@ -171,4 +179,4 @@ Si vous rencontrez un problème :
 
 ---
 
-*Mis à jour le 12 décembre 2026*
+_Mis à jour le 12 décembre 2026_

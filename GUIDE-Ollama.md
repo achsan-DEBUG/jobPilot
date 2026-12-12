@@ -6,15 +6,15 @@
 
 J'ai créé/modifié les fichiers suivants pour vous :
 
-| Fichier | Action | Commentaire |
-|---------|--------|--------------|
-| `lib/ollama.ts` | ✍️ CRÉÉ | Nouvelle API locale Qwen |
-| `.env.example` | ✍️ MODIFIÉ | Ajout des variables Ollama |
-| `.env.local` | ✍️ MODIFIÉ | Configuration par défaut Ollama |
-| `lib/db.ts` | ✍️ MODIFIÉ | Import de analyseLocalAi |
-| `app/actions.ts` | ✍️ MODIFIÉ | Appel à analyseLocalAi |
-| `README.md` | ✍️ MODIFIÉ | Instructions mises à jour |
-| `Ollama-Setup.md` | ✍️ CRÉÉ | Documentation détaillée |
+| Fichier           | Action     | Commentaire                     |
+| ----------------- | ---------- | ------------------------------- |
+| `lib/ollama.ts`   | ✍️ CRÉÉ    | Nouvelle API locale Qwen        |
+| `.env.example`    | ✍️ MODIFIÉ | Ajout des variables Ollama      |
+| `.env.local`      | ✍️ MODIFIÉ | Configuration par défaut Ollama |
+| `lib/db.ts`       | ✍️ MODIFIÉ | Import de analyseLocalAi        |
+| `app/actions.ts`  | ✍️ MODIFIÉ | Appel à analyseLocalAi          |
+| `README.md`       | ✍️ MODIFIÉ | Instructions mises à jour       |
+| `Ollama-Setup.md` | ✍️ CRÉÉ    | Documentation détaillée         |
 
 ---
 
@@ -88,31 +88,35 @@ Ouvrez : http://127.0.0.1:3000
 
 ## 🔍 Comparaison des performances
 
-| Métrique | Qwen Local | Google Gemini |
-|----------|------------|---------------|
-| **Coût** | 🎉 0€ / mois | ~27€/mois (1M requêtes) |
+| Métrique       | Qwen Local                       | Google Gemini                 |
+| -------------- | -------------------------------- | ----------------------------- |
+| **Coût**       | 🎉 0€ / mois                     | ~27€/mois (1M requêtes)       |
 | **Vie privée** | 💯 Vos données restent chez vous | ⚠️ Google utilise vos données |
-| **Latence** | ~5-15 secondes | ~2-5 secondes |
-| **Limites** | ~8000 tokens / fenêtre | Quotas gratuits + payant |
+| **Latence**    | ~5-15 secondes                   | ~2-5 secondes                 |
+| **Limites**    | ~8000 tokens / fenêtre           | Quotas gratuits + payant      |
 
 ---
 
 ## 🐛 Si Ollama ne fonctionne pas...
 
 ### Problème : "Ollama n'est pas installé"
+
 → Téléchargez et installez depuis https://ollama.com/
 
 ### Problème : "qwen3.5:9b non trouvé"
+
 ```powershell
 ollama pull qwen3.5:9b
 ```
 
 ### Problème : "Ollama n'est pas en cours d'exécution"
+
 → Redémarrez Ollama (clic droit sur l'icône Windows → Redémarrer)
 
 ### Problème : "Timeout après 120 secondes"
-→ Vérifiez que le modèle est chargé (`ollama list`)
-→ Attendez quelques secondes au premier appel (le modèle se charge)
+
+→ Vérifiez que le modèle est chargé (`ollama list`) → Attendez quelques secondes au premier appel
+(le modèle se charge)
 
 ---
 
@@ -140,12 +144,14 @@ JobPilot/
 ## 🎯 Résumé des variables d'environnement
 
 Fichier `.env.local` :
+
 - `OLLAMA_BASE_URL=http://localhost:11434` → Point de connexion local
 - `OLLAMA_MODEL=qwen3.5:9b` → Modèle par défaut
 - `GEMINI_ENVOI=oui` → Affiche les prompts dans le terminal (mode test)
 - `JOBPILOT_TOKEN=admin1` → Jeton pour l'extension navigateur
 
 Vous pouvez désactiver complètement Gemini en mettant :
+
 - `GEMINI_API_KEY=` (vide, pas de clé = pas d'appel)
 - Ou garder `OLLAMA_BASE_URL` vide si vous retournez à Gemini uniquement
 
@@ -154,6 +160,7 @@ Vous pouvez désactiver complètement Gemini en mettant :
 ## 💡 Pour aller plus loin
 
 ### Tester Ollama indépendamment
+
 ```powershell
 # Conversation simple avec Qwen
 curl http://localhost:11434/api/chat \
@@ -161,7 +168,9 @@ curl http://localhost:11434/api/chat \
 ```
 
 ### Utiliser un modèle différent (optionnel)
+
 Modifiez `OLLAMA_MODEL=qwen3.5:9b` dans `.env.local` vers :
+
 - `llama3.2:3b` → Plus rapide, moins intelligent
 - `mistral:7b` → Bon équilibre
 - `codestral-latest` → Spécialisé code
@@ -173,6 +182,7 @@ Modifiez `OLLAMA_MODEL=qwen3.5:9b` dans `.env.local` vers :
 Votre projet JobPilot est maintenant prêt à utiliser **Qwen 3.5:9b en local** !
 
 **Prochaine action :**
+
 1. Installez Ollama (si nécessaire)
 2. Téléchargez `qwen3.5:9b` avec la commande `ollama pull qwen3.5:9b`
 3. Lancez `npm run dev`

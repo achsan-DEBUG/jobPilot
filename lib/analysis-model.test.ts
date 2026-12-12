@@ -31,13 +31,17 @@ const analysis = {
 };
 
 test("saves the model reported by Ollama rather than one in the generated content", async (t) => {
-  t.mock.method(globalThis, "fetch", async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-    assert.equal(JSON.parse(String(init?.body)).model, "configured-model:latest");
-    return Response.json({
-      model: "actual-model:123",
-      message: { content: JSON.stringify({ ...analysis, model: 123 }) },
-    });
-  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      assert.equal(JSON.parse(String(init?.body)).model, "configured-model:latest");
+      return Response.json({
+        model: "actual-model:123",
+        message: { content: JSON.stringify({ ...analysis, model: 123 }) },
+      });
+    },
+  );
 
   const saved = JSON.stringify(await analyseLocalAi("offre", "CV"));
   assert.equal(Analysis.parse(JSON.parse(saved)).model, "actual-model:123");

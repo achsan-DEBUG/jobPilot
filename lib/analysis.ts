@@ -9,12 +9,14 @@ export const Analysis = z.object({
   seniorite: z.string(),
   score: z.number().int().min(0).max(100),
   justification: z.string(),
-  modificationsCV: z.array(z.object({
-    section: z.string(),
-    avant: z.string(),
-    apres: z.string(),
-    raison: z.string(),
-  })),
+  modificationsCV: z.array(
+    z.object({
+      section: z.string(),
+      avant: z.string(),
+      apres: z.string(),
+      raison: z.string(),
+    }),
+  ),
   scoreApres: z.number().int().min(0).max(100),
   pointsForts: list,
   lacunes: list,

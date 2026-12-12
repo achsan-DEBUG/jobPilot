@@ -71,12 +71,14 @@ ollama pull qwen3.5:9b
 ### Problème : Temps de réponse trop long (> 45s)
 
 C'est normal pour un modèle local ! Attendez que l'analyse se termine ou vérifiez :
+
 - Ollama tourne bien (icône dans barre des tâches Windows)
 - Le modèle est chargé : `ollama list`
 
 ### Problème : "Ollama indisponible"
 
 Vérifiez que Ollama Server tourne :
+
 1. Cliquez sur l'icône Ollama dans la barre des tâches Windows
 2. Vérifiez qu'un processus tourne
 3. Redémarrez Ollama si nécessaire
@@ -97,11 +99,11 @@ GEMINI_ENVOI=oui                  # Mode test pour voir les prompts en console
 
 ## 📝 Résumé de ce qui existe maintenant dans votre projet :
 
-| Fichier | Status | Description |
-|---------|--------|-------------|
-| `lib/ollama.ts` ✨ | CONFIGURÉ | Utilise UNIQUEMENT qwen3.5:9b (pas de Mistral) |
-| `.env.local` ✍️ | CONFIGURÉ | `OLLAMA_MODEL=qwen3.5:9b` |
-| `app/actions.ts` | COMPATIBLE | Utilise analyseLocalAi() de lib/ollama.ts |
+| Fichier            | Status     | Description                                    |
+| ------------------ | ---------- | ---------------------------------------------- |
+| `lib/ollama.ts` ✨ | CONFIGURÉ  | Utilise UNIQUEMENT qwen3.5:9b (pas de Mistral) |
+| `.env.local` ✍️    | CONFIGURÉ  | `OLLAMA_MODEL=qwen3.5:9b`                      |
+| `app/actions.ts`   | COMPATIBLE | Utilise analyseLocalAi() de lib/ollama.ts      |
 
 ---
 

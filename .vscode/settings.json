@@ -1,7 +1,5 @@
 {
-  "editor.rulers": [
-    100
-  ],
+  "editor.rulers": [100],
   "[instructions]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },

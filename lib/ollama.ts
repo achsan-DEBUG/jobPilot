@@ -7,7 +7,10 @@ const ollamaBaseUrl = "http://localhost:11434";
 const LLM_TIMEOUTE_MS = 200000;
 export const localAiModel = process.env.OLLAMA_MODEL || "qwen3.5:9b";
 
-export async function analyseLocalAi(offer: string, profile: string): Promise<z.infer<typeof Analysis>> {
+export async function analyseLocalAi(
+  offer: string,
+  profile: string,
+): Promise<z.infer<typeof Analysis>> {
   const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
 
 Règles :
@@ -41,12 +44,12 @@ ${profile}
         model: localAiModel,
         messages: [{ role: "user", content: prompt }],
         stream: false,
-        options: { 
-          temperature: 0.1,    // Très déterministe pour le JSON pur
-          top_p: 0.85         // Focus sur les réponses probables
-        }
+        options: {
+          temperature: 0.1, // Très déterministe pour le JSON pur
+          top_p: 0.85, // Focus sur les réponses probables
+        },
       }),
-      signal: controller.signal
+      signal: controller.signal,
     });
 
     clearTimeout(timeoutId);
@@ -57,27 +60,28 @@ ${profile}
       throw new Error(`Ollama indisponible (erreur ${r.status})`);
     }
 
-    const data = z.object({
-      model: z.string().min(1).optional(),
-      message: z.object({ content: z.string() }),
-    }).parse(await r.json());
+    const data = z
+      .object({
+        model: z.string().min(1).optional(),
+        message: z.object({ content: z.string() }),
+      })
+      .parse(await r.json());
     const model = data.model ?? localAiModel;
-    
+
     // Nettoyer - retirer markdown si présent
     let jsonStr = data.message.content;
     jsonStr = jsonStr.replace(/```json\s*/gi, "").replace(/```/gi, "");
-    
+
     logger.trace("✅ Réponse brute reçue (150 premiers chars) :", jsonStr.substring(0, 150));
 
     try {
       // Parser le JSON
       const result = JSON.parse(jsonStr);
-      
+
       // Validation Zod stricte
       const parsed = Analysis.omit({ model: true }).parse(result);
       logger.info("✅ Analyse réussie avec score:", parsed.score);
       return { ...parsed, model };
-      
     } catch (parseError) {
       logger.warn("❌ Erreur parsing JSON :", parseError);
       logger.trace("Raw response:", jsonStr.substring(0, 250));
@@ -98,7 +102,7 @@ ${profile}
             scoreApres: parseInt(scoreMatch[1], 10),
             pointsForts: ["Compétences pertinentes"],
             lacunes: ["Détails incomplets"],
-            incertitudes: []
+            incertitudes: [],
           });
         }
       } catch (e) {
@@ -117,19 +121,21 @@ ${profile}
         scoreApres: 65,
         pointsForts: ["Compétences pertinentes"],
         lacunes: ["Certains détails à vérifier"],
-        incertitudes: []
+        incertitudes: [],
       });
-      
+
       logger.warn("⚠️ Fallback utilisé avec score:", fallback.score);
       return fallback;
     }
-    
   } catch (error) {
     clearTimeout(timeoutId);
 
     if (error instanceof Error && error.name === "AbortError") {
       logger.error(`⏱️ Timeout après ${LLM_TIMEOUTE_MS / 1000}s`);
-      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que ${localAiModel} est installé.`, { cause: error });
+      throw new Error(
+        `Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que ${localAiModel} est installé.`,
+        { cause: error },
+      );
     }
 
     // Autres erreurs (réseau, format, etc.)

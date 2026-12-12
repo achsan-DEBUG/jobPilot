@@ -15,7 +15,9 @@ const navigation = [
 function Brand() {
   return (
     <Link href="/" className="flex items-center gap-3">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-sm">J</span>
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-sm">
+        J
+      </span>
       <span>
         <span className="block text-lg font-bold tracking-tight text-slate-900">JobPilot</span>
         <span className="block text-xs text-slate-500">Votre recherche, en clair</span>
@@ -31,36 +33,58 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
           <aside className="hidden border-r border-slate-200 bg-white px-5 py-7 lg:flex lg:flex-col">
             <Brand />
-            <p className="mt-10 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Espace de travail</p>
+            <p className="mt-10 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              Espace de travail
+            </p>
             <nav aria-label="Navigation principale" className="mt-3 space-y-1">
               {navigation.map(({ href, label, icon }) => (
-                <Link key={href} href={href} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700">
-                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-base text-slate-500 group-hover:bg-white group-hover:text-indigo-600">{icon}</span>
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-base text-slate-500 group-hover:bg-white group-hover:text-indigo-600"
+                  >
+                    {icon}
+                  </span>
                   {label}
                 </Link>
               ))}
             </nav>
             <div className="mt-auto rounded-2xl bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-800">Gardez le cap</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">Un suivi simple pour avancer vers le bon poste.</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Un suivi simple pour avancer vers le bon poste.
+              </p>
             </div>
           </aside>
           <div className="min-w-0">
             <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6 lg:hidden">
               <div className="flex flex-col gap-3">
                 <Brand />
-                <nav aria-label="Navigation principale" className="flex items-center gap-1 border-t border-slate-100 pt-2">
+                <nav
+                  aria-label="Navigation principale"
+                  className="flex items-center gap-1 border-t border-slate-100 pt-2"
+                >
                   {navigation.map(({ href, label }) => (
-                    <Link key={href} href={href} className="rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 sm:text-sm">
-                      {label === "Tableau de bord" ? "Accueil" : label === "Offres et candidatures" ? "Offres" : label}
+                    <Link
+                      key={href}
+                      href={href}
+                      className="rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 sm:text-sm"
+                    >
+                      {label === "Tableau de bord"
+                        ? "Accueil"
+                        : label === "Offres et candidatures"
+                          ? "Offres"
+                          : label}
                     </Link>
                   ))}
                 </nav>
               </div>
             </header>
-            <main className="w-full space-y-8 px-4 py-6 sm:px-6 lg:py-10">
-              {children}
-            </main>
+            <main className="w-full space-y-8 px-4 py-6 sm:px-6 lg:py-10">{children}</main>
           </div>
         </div>
       </body>

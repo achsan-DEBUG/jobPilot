@@ -23,16 +23,28 @@ ${offer}
 ${profile}
 </profil>`;
   logger.trace(prompt);
-  if (process.env.GEMINI_ENVOI !== "oui") throw new Error("Mode test : prompt journalisé au niveau TRACE, rien n’a été envoyé à Gemini.");
+  if (process.env.GEMINI_ENVOI !== "oui")
+    throw new Error("Mode test : prompt journalisé au niveau TRACE, rien n’a été envoyé à Gemini.");
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Clé GEMINI_API_KEY absente de .env.local.");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-    signal: AbortSignal.timeout(90000),
-  });
-  if (!r.ok) throw new Error(r.status === 429 ? "Quota Gemini atteint, réessayez plus tard." : `Gemini indisponible (erreur ${r.status}).`);
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+      signal: AbortSignal.timeout(90000),
+    },
+  );
+  if (!r.ok)
+    throw new Error(
+      r.status === 429
+        ? "Quota Gemini atteint, réessayez plus tard."
+        : `Gemini indisponible (erreur ${r.status}).`,
+    );
   const data = await r.json();
   return Analysis.parse(JSON.parse(data.candidates[0].content.parts[0].text));
 }

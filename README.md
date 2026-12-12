@@ -17,46 +17,44 @@ ESLint nécessite Node.js 20.19+, 22.13+ ou 24+.
 - `npm run format:check` : vérifier le formatage avec Prettier.
 - `npm run format` : appliquer le formatage Prettier.
 
-VS Code recommande les extensions ESLint, Prettier et EditorConfig et formate
-les fichiers à l'enregistrement.
+VS Code recommande les extensions ESLint, Prettier et EditorConfig et formate les fichiers à
+l'enregistrement.
 
 ## Logs backend
 
-Configurer `LOG_LEVEL=INFO` dans `.env.local`, puis redémarrer le serveur.
-Les niveaux disponibles sont `ERROR`, `WARN`, `INFO` (par défaut), `DEBUG` et
-`TRACE`. Le niveau choisi inclut les niveaux moins verbeux : `INFO` affiche
-également `ERROR` et `WARN`. Une valeur invalide provoque une erreur explicite.
+Configurer `LOG_LEVEL=INFO` dans `.env.local`, puis redémarrer le serveur. Les niveaux disponibles
+sont `ERROR`, `WARN`, `INFO` (par défaut), `DEBUG` et `TRACE`. Le niveau choisi inclut les niveaux
+moins verbeux : `INFO` affiche également `ERROR` et `WARN`. Une valeur invalide provoque une erreur
+explicite.
 
-Utiliser `logger` de `lib/logger.ts` côté serveur avec les méthodes `error`,
-`warn`, `info`, `debug` et `trace`. Les arguments et substitutions (`%s`, `%d`,
-objets, erreurs, etc.) suivent le comportement de `console.log`.
-Format : `[2026-12-12T19:30:50] [INFO] message`, avec le niveau coloré en ANSI.
-Couleurs : `ERROR` rouge, `WARN` orange (terminal compatible 256 couleurs),
-`INFO` bleu, `DEBUG` gris clair et `TRACE` gris foncé.
-La date est en UTC, à la seconde, sans suffixe de fuseau horaire.
-Les erreurs sont écrites sur stderr, les autres logs sur stdout sauf `WARN`,
+Utiliser `logger` de `lib/logger.ts` côté serveur avec les méthodes `error`, `warn`, `info`, `debug`
+et `trace`. Les arguments et substitutions (`%s`, `%d`, objets, erreurs, etc.) suivent le
+comportement de `console.log`. Format : `[2026-12-12T19:30:50] [INFO] message`, avec le niveau
+coloré en ANSI. Couleurs : `ERROR` rouge, `WARN` orange (terminal compatible 256 couleurs), `INFO`
+bleu, `DEBUG` gris clair et `TRACE` gris foncé. La date est en UTC, à la seconde, sans suffixe de
+fuseau horaire. Les erreurs sont écrites sur stderr, les autres logs sur stdout sauf `WARN`,
 également écrit sur stderr.
 
-`TRACE` affiche les prompts et extraits de réponses IA, qui peuvent contenir
-des données personnelles ; ne l'activer que pour le diagnostic.
+`TRACE` affiche les prompts et extraits de réponses IA, qui peuvent contenir des données
+personnelles ; ne l'activer que pour le diagnostic.
 
 ## 🤖 Configuration de l'IA - Option Gratuite (Recommandée)
 
 ### Mode 1 : Local AI avec Ollama
 
 **Installation :**
+
 ```powershell
 ollama pull qwen3.5:9b          # Télécharge le modèle (8-10 min la première fois)
 ```
 
-Configurez `OLLAMA_MODEL` dans `.env.local` avec le nom du modèle installé
-(par défaut `qwen3.5:9b`), puis redémarrez l'application :
+Configurez `OLLAMA_MODEL` dans `.env.local` avec le nom du modèle installé (par défaut
+`qwen3.5:9b`), puis redémarrez l'application :
 
     npm run dev
 
-Le modèle configuré est affiché sur la page de l'offre. Chaque nouvelle analyse
-enregistre aussi le modèle utilisé ; pour les analyses existantes, ce modèle
-reste inconnu jusqu'à leur actualisation.
+Le modèle configuré est affiché sur la page de l'offre. Chaque nouvelle analyse enregistre aussi le
+modèle utilisé ; pour les analyses existantes, ce modèle reste inconnu jusqu'à leur actualisation.
 
 ### 🌐 Fonctionne avec le Greasemonkey - Stockage Autonome !
 
@@ -71,13 +69,14 @@ Voir [`INSTALL-MISTRAL.md`](./INSTALL-MISTRAL.md) pour installation du Greasemon
 
 ### Mode 2 : Google Gemini Cloud (optionnel - payant après usage gratuit)
 
-Obtenez une clé sur https://aistudio.google.com/api-keys et collez dans `.env.local`.
-⚠️ Attention : vos données sont utilisées par Google pour entraîner leurs modèles.
+Obtenez une clé sur https://aistudio.google.com/api-keys et collez dans `.env.local`. ⚠️ Attention :
+vos données sont utilisées par Google pour entraîner leurs modèles.
 
 ---
 
 ## 📖 Documentation complète
 
-- [`INSTALL-QWEN.md`](./INSTALL-QWEN.md) → Installation Greasemonkey + Greasyfork + guide complet (inclut configuration Qwen autonome)
+- [`INSTALL-QWEN.md`](./INSTALL-QWEN.md) → Installation Greasemonkey + Greasyfork + guide complet
+  (inclut configuration Qwen autonome)
 - [`Ollama-Setup.md`](./Ollama-Setup.md) → Configuration Ollama pas à pas
 - [`SUMMARY-QWEN.md`](./SUMMARY-QWEN.md) → Résumé configuration finale Qwen
