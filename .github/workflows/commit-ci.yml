@@ -1,0 +1,12 @@
+name: Commit CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml

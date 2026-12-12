@@ -23,9 +23,10 @@ Keep layout responsive and text readable at narrow widths.
 
 - Design mobile-first, then add responsive Tailwind variants for wider layouts.
 - Use CSS Grid or Flexbox for two-dimensional or one-dimensional layout as appropriate.
-- Allow grid and flex children containing text to shrink with `min-w-0` where required.
+- Allow grid tracks and grid or flex children containing text to shrink where required.
 - Avoid fixed widths for content that can vary with viewport size or localization.
 - Keep primary actions visible and usable at narrow viewport widths.
+- Check responsive layouts in a browser using representative long text and synthetic data.
 
 ## Text overflow
 

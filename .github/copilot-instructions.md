@@ -43,7 +43,7 @@ Use the scripts that exist in `package.json`:
 - `npm run lint` — run ESLint.
 - `npm run format:check` — check formatting with Prettier.
 - `npm run format` — format the repository with Prettier.
-- `npx tsc --noEmit` — type-check the TypeScript project.
+- `npm run typecheck` — type-check the TypeScript project.
 
 Test files use Node.js's built-in test API, but `package.json` does not define a test script or a
 verified aggregate test command. Do not claim `npm test` or a direct `node --test` run is supported

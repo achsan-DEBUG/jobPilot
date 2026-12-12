@@ -4,7 +4,9 @@
   "scripts": {
     "setup": "prisma migrate dev --name init",
     "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --log-level warn --config .prettierrc.json --write .",
     "format:check": "prettier --log-level warn --config .prettierrc.json --check ."
   },
@@ -31,5 +33,6 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.72.0"
-  }
+  },
+  "version": "0.1.0"
 }
