@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobPilot - Mes Offres Locales</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #f8fafc; margin: 0; padding: 20px; }
+    
+    /* Header */
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    header h1 { margin: 0; font-size: 1.5rem; color: #4f46e5; display: flex; align-items: center; gap: 10px; }
+    header .icon { width: 32px; height: 32px; background: #4f46e5; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+    
+    /* Buttons */
+    button { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    .btn-primary { background: #4f46e5; color: white; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-secondary { background: #e2e8f0; color: #475569; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    
+    /* Search */
+    .search-bar { max-width: 400px; display: flex; gap: 8px; margin-bottom: 20px; }
+    .search-bar input { flex: 1; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 14px; outline: none; transition: all 0.2s; }
+    .search-bar input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+    
+    /* Grid */
+    .offers-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); }
+    
+    /* Card */
+    .offer-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s; cursor: pointer; position: relative; }
+    .offer-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .offer-card.status-urgent { border-left: 4px solid #ef4444; }
+    .offer-card.status-recent { border-left: 4px solid #22c55e; }
+    .offer-card.view { color: #64748b; font-size: 12px; position: absolute; top: 12px; right: 12px; opacity: 0.3; }
+    
+    /* Card content */
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .offer-title { font-size: 1.1rem; font-weight: 600; color: #1e293b; line-height: 1.4; margin: 0; }
+    .company-name { font-size: 0.9rem; font-weight: 500; color: #4f46e5; margin-top: 4px; }
+    
+    /* Meta */
+    .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .tag { background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 11px; color: #64748b; }
+    
+    /* Empty state */
+    .empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+    .empty-state .icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .offers-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  
+  <header>
+    <h1><span class="icon">JP</span> JobPilot - Mes Offres Locales</h1>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-secondary btn-sm" onclick="location.reload()">🔄 Rafraîchir</button>
+      <button class="btn-danger btn-sm" onclick="clearAllData()">🗑️ Tout effacer</button>
+    </div>
+  </header>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+    <h2 style="margin: 0; font-size: 1.1rem; color: #475569;" id="results-count">Chargement...</h2>
+    <div style="font-size: 13px; color: #64748b;">Données stockées dans IndexedDB (persistantes)</div>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="search-input" placeholder="Rechercher par poste, entreprise, localisation..." />
+    <select id="status-filter" style="padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; background: white;">
+      <option value="">Tous les statuts</option>
+      <option value="nueve">Nueve (nouveau)</option>
+      <option value="vue">Vue</option>
+    </select>
+  </div>
+
+  <div id="offers-grid" class="offers-grid"></div>
+
+  <script>
+    let offers = [];
+
+    // Charger les offres depuis IndexedDB
+    function loadOffers() {
+      if (!window.indexedDB) {
+        showError("IndexedDB non supporté par votre navigateur.");
+        return;
+      }
+
+      const database = window.indexedDB.open('JobPilotOffers');
+      
+      database.onsuccess = (event) => {
+        const db = event.target.result;
+        const transaction = db.transaction('offers', 'readonly').objectStore('offers');
+        const getRequest = transaction.getAll();
+        
+        getRequest.onsuccess = () => {
+          offers = getRequest.result || [];
+          displayOffers();
+        };
+        
+        getRequest.onerror = () => {
+          console.error("Erreur lecture offres");
+          showError("Impossible de charger les offres.");
+        };
+      };
+      
+      database.onerror = () => {
+        console.error("Erreur ouverture IndexedDB");
+        showError("Erreur système : impossible d'ouvrir la base de données.");
+      };
+
+      // Ouvrir la base immédiatement sans créer si n'existe pas (create ne peut être appelé qu'en onupgradeneeded)
+      const request = database.open('JobPilotOffers', 1);
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains('offers')) {
+          db.createObjectStore('offers', { keyPath: 'id' });
+        }
+      };
+    }
+
+    // Affichage des offres
+    function displayOffers() {
+      const grid = document.getElementById('offers-grid');
+      const statusFilter = document.getElementById('status-filter').value;
+      
+      if (!offers.length) {
+        showEmptyState();
+        return;
+      }
+      
+      // Filtrer et trier
+      let filtered = offers.filter(o => 
+        !statusFilter || o.status === statusFilter || (o.status === 'nueve' && statusFilter === '')
+      );
+      
+      // Trier par date décroissante
+      filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      
+      const html = filtered.map(o => `
+        <div class="offer-card ${o.status === 'urgent' ? 'status-urgent' : 'status-recent'}">
+          <div class="card-header">
+            <div>
+              <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+              <div class="company-name">${escapeHtml(o.company) || "Entreprise non spécifiée"}</div>
+            </div>
+          </div>
+          
+          ${o.location ? `<div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">📍 ${escapeHtml(o.location)}</div>` : ''}
+          
+          <div class="meta">
+            ${o.remote === 'Télétravail' ? '<span class="tag">🏠 Télétravail</span>' : ''}
+            ${o.contract ? `<span class="tag">${escapeHtml(o.contract)}</span>` : ''}
+            ${o.salary ? `<span class="tag">💰 ${escapeHtml(o.salary)}</span>` : ''}
+          </div>
+          
+          <div style="margin-top: 10px; font-size: 11px; color: #94a3b8;">
+            Enregistré le ${formatDate(o.createdAt)}
+          </div>
+          
+          <span class="view">↗</span>
+        </div>
+      `).join('');
+      
+      grid.innerHTML = html;
+      
+      // Bind click events
+      document.querySelectorAll('.offer-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const offerId = card.closest('.offer-card').dataset.id;
+          openInBrowser(offerId);
+        });
+      });
+    }
+
+    // Ouvrir dans le navigateur Next.js (si disponible)
+    function openInBrowser(offerId) {
+      // Si on est sur une page file://, on ne peut pas faire de navigation cross-origin
+      if (location.protocol === 'file:') {
+        console.log(`Offre ${offerId} : ouvrez http://127.0.0.1:3000/offres/${offerId}`);
+        alert("Pour visualiser l'offre, lancez la app :\n\nnpm run dev\n\nPuis allez sur : http://127.0.0.1:3000/offres/" + offerId);
+      } else {
+        try {
+          const url = new URL(`http://127.0.0.1:3000/offres/${offerId}`);
+          window.open(url.href, '_blank');
+        } catch (e) {
+          console.error("Impossible de construire l'URL", e);
+          alert("La application Next.js n'est pas en cours d'exécution");
+        }
+      }
+    }
+
+    // Formatage des dates
+    function formatDate(isoString) {
+      return new Date(isoString).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // Échapper les HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // État vide
+    function showEmptyState() {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📂</div>
+          <h3 style="margin: 0 0 8px;">Aucune offre enregistrée</h3>
+          <p style="margin: 0; color: #94a3b8;">Ouvrez un site de recrutement et cliquez sur "Enregistrer dans JobPilot"</p>
+        </div>
+      `;
+    }
+
+    // Afficher une erreur
+    function showError(message) {
+      const grid = document.getElementById('offers-grid');
+      grid.innerHTML = `<div class="empty-state" style="color: #ef4444;"><div class="icon">⚠️</div><h3 style="margin: 0 0 8px;">${escapeHtml(message)}</h3></div>`;
+    }
+
+    // Effacer toutes les données
+    function clearAllData() {
+      if (!confirm("⚠️ Voulez-vous vraiment effacer TOUTES les offres ?")) return;
+      
+      if (window.indexedDB) {
+        const database = window.indexedDB.deleteDatabase('JobPilotOffers');
+        database.onsuccess = () => location.reload();
+        database.onerror = () => alert("Échec suppression");
+      } else {
+        alert("IndexedDB requis pour supprimer les données.");
+      }
+    }
+
+    // Filtre de recherche
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      if (!query) {
+        displayOffers();
+        return;
+      }
+      
+      const filtered = offers.filter(o => 
+        o.title.toLowerCase().includes(query) ||
+        (o.company && o.company.toLowerCase().includes(query)) ||
+        (o.location && o.location.toLowerCase().includes(query))
+      );
+      
+      // Réutiliser displayOffers mais avec les données filtrées via un hack simple
+      const grid = document.getElementById('offers-grid');
+      if (!filtered.length) {
+        showEmptyState();
+        return;
+      }
+      
+      grid.innerHTML = filtered.map(o => `
+        <div class="offer-card status-recent" data-id="${o.id}">
+          <div class="card-header">
+            <div>
+              <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+              <div class="company-name">${escapeHtml(o.company) || "Entreprise non spécifiée"}</div>
+            </div>
+          </div>
+          
+          ${o.location ? `<div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">📍 ${escapeHtml(o.location)}</div>` : ''}
+          
+          <div class="meta">
+            ${o.remote === 'Télétravail' ? '<span class="tag">🏠 Télétravail</span>' : ''}
+            ${o.contract ? `<span class="tag">${escapeHtml(o.contract)}</span>` : ''}
+            ${o.salary ? `<span class="tag">💰 ${escapeHtml(o.salary)}</span>` : ''}
+          </div>
+          
+          <div style="margin-top: 10px; font-size: 11px; color: #94a3b8;">
+            Enregistré le ${formatDate(o.createdAt)}
+          </div>
+          
+          <span class="view">↗</span>
+        </div>
+      `).join('');
+    });
+
+    // Filtre de statut
+    document.getElementById('status-filter').addEventListener('change', displayOffers);
+
+    // Initialisation
+    loadOffers();
+  </script>
+</body>
+</html>

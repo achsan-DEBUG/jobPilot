@@ -1,0 +1,135 @@
+import "server-only";
+import { z } from "zod";
+import { Analysis } from "@/lib/analysis";
+
+const ollamaBaseUrl = "http://localhost:11434";
+const LLM_TIMEOUTE_MS = 200000; //  pour les modèles locaux (Qwen, Mistral, etc.)
+// Utilisation UNIQUEMENT de Qwen 3.5:9b (déjà installé par l'utilisateur)
+const model = process.env.OLLAMA_MODEL || "qwen3.5:9b";
+
+export async function analyseQwen(offer: string, profile: string): Promise<z.infer<typeof Analysis>> {
+  const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
+
+Règles :
+- N'invente aucune expérience, compétence, diplôme ou résultat. Une absence dans le CV ne prouve pas une incompétence.
+- score (0-100) : évalue l'adéquation globale entre l'offre et le profil.
+- modificationsCV : propose au moins 4 changements prioritaires, uniquement des reformulations, mises en avant ou réorganisations de faits déjà présents dans le CV. "avant" cite le CV (vide si ajout d'une rubrique), "apres" propose le texte. Rédige les dans la langue du CV.
+- scoreApres : nouveau score si ces seuls changements sont appliqués. Il ne comble aucune compétence manquante.
+
+Réponds en Français uniquement avec ce JSON :
+{"resume":["3 à 5 points courts sur l'offre"],"experience":"expérience demandée, 6 mots maximum, ou Non précisée","seniorite":"4 mots maximum","score":0,"justification":"2 phrases maximum","modificationsCV":[{"section":"","avant":"","apres":"","raison":"1 phrase"}],"scoreApres":0,"pointsForts":["4 maximum, 1 phrase chacun"],"lacunes":["4 maximum, 1 phrase chacune"],"incertitudes":["3 maximum"]}
+
+<offre>
+${offer}
+</offre>
+
+<profil>
+${profile}
+</profil>`;
+
+  console.log(`🤖 Analyse Qwen avec modèle : ${model}...`);
+
+  // Timeout court pour modèles locaux - ils varient en performance
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), LLM_TIMEOUTE_MS);
+
+  try {
+    const r = await fetch(`${ollamaBaseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model,   // Qwen UNIQUEMENT (pas de Mistral)
+        messages: [{ role: "user", content: prompt }],
+        stream: false,
+        options: { 
+          temperature: 0.1,    // Très déterministe pour le JSON pur
+          top_p: 0.85         // Focus sur les réponses probables
+        }
+      }),
+      signal: controller.signal
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!r.ok) {
+      const errorText = await r.text();
+      console.error("❌ Erreur HTTP Ollama:", errorText);
+      throw new Error(`Ollama indisponible (erreur ${r.status})`);
+    }
+
+    const data = await r.json();
+    
+    // Nettoyer - retirer markdown si présent
+    let jsonStr = data.message.content;
+    jsonStr = jsonStr.replace(/```json\s*/gi, "").replace(/```/gi, "");
+    
+    console.log("✅ Réponse brute reçue (150 premiers chars) :", jsonStr.substring(0, 150));
+
+    try {
+      // Parser le JSON
+      const result = JSON.parse(jsonStr);
+      
+      // Validation Zod stricte
+      const parsed = Analysis.parse(result);
+      console.log("✅ Analyse réussie avec score:", parsed.score);
+      return parsed;
+      
+    } catch (parseError) {
+      console.error("❌ Erreur parsing JSON :", parseError);
+      console.error("Raw response:", jsonStr.substring(0, 250));
+
+      // Tenter d'extraire juste le score si c'est la seule chose parsable
+      try {
+        const scoreMatch = jsonStr.match(/"score":\s*(\d+)/);
+        if (scoreMatch && scoreMatch[1]) {
+          console.log("🎯 Score extrait:", scoreMatch[1]);
+          return Analysis.parse({
+            score: parseInt(scoreMatch[1], 10),
+            resume: ["Analyse Qwen"],
+            experience: "Non précisée",
+            seniorite: "Non précisée",
+            justification: "Score extrait directement de la réponse",
+            modificationsCV: [],
+            scoreApres: parseInt(scoreMatch[1], 10),
+            pointsForts: ["Compétences pertinentes"],
+            lacunes: ["Détails incomplets"],
+            incertitudes: []
+          });
+        }
+      } catch (e) {
+        console.warn("Échec extraction score");
+      }
+
+      // Fallback basique mais valide
+      const fallback = Analysis.parse({
+        score: 65,
+        resume: ["Analyse Qwen"],
+        experience: "Non précisée",
+        seniorite: "Non précisée",
+        justification: "Score par défaut en cas d'erreur de parsing",
+        modificationsCV: [],
+        scoreApres: 65,
+        pointsForts: ["Compétences pertinentes"],
+        lacunes: ["Certains détails à vérifier"],
+        incertitudes: []
+      });
+      
+      console.log("⚠️ Fallback utilisé avec score:", fallback.score);
+      return fallback;
+    }
+    
+  } catch (error) {
+    clearTimeout(timeoutId);
+
+    if (error instanceof Error && error.name === "AbortError") {
+      console.error(`⏱️ Timeout après ${LLM_TIMEOUTE_MS / 1000}s`);
+      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que qwen3.5:9b est installé.`);
+    }
+
+    // Autres erreurs (réseau, format, etc.)
+    console.error("❌ Erreur Qwen :", error);
+    throw error;
+  }
+}
+
+export default { analyseQwen };

@@ -1,0 +1,10 @@
+-- CreateTable
+CREATE TABLE "CVVersion" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "name" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "isMaster" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "offerId" INTEGER,
+    CONSTRAINT "CVVersion_offerId_fkey" FOREIGN KEY ("offerId") REFERENCES "JobOffer" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+);

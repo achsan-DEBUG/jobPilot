@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = "file:./jobpilot.db"
+}
+model JobOffer {
+  id        Int      @id @default(autoincrement())
+  title     String
+  company   String
+  location  String   @default("")
+  contract  String   @default("")
+  remote    String   @default("")
+  salary    String   @default("")
+  url       String?  @unique
+  description String @default("")
+  notes     String   @default("")
+  status    String   @default("À analyser")
+  score     Int?
+  analysis  String?
+  appliedAt DateTime?
+  createdAt DateTime @default(now())
+  history   ApplicationHistory[]
+  cvs       CVVersion[]
+}
+model ApplicationHistory {
+  id      Int      @id @default(autoincrement())
+  status  String
+  at      DateTime @default(now())
+  offerId Int
+  offer   JobOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+}
+model ProfessionalProfile {
+  id      Int    @id @default(1)
+  content String
+}
+model CVVersion {
+  id        Int       @id @default(autoincrement())
+  name      String
+  content   String
+  isMaster  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  offerId   Int?
+  offer     JobOffer? @relation(fields: [offerId], references: [id], onDelete: SetNull)
+}
