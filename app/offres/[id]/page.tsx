@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Analysis } from "@/lib/analysis";
+import { logger } from "@/lib/logger";
 import { localAiModel } from "@/lib/ollama";
 import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
@@ -35,7 +36,9 @@ export default async function Offre({ params, searchParams }: {
   try { 
     const parsed = JSON.parse(o.analysis ?? "null");
     a = Analysis.safeParse(parsed).data; 
-  } catch (e) {}
+  } catch (error) {
+    logger.warn("Impossible de lire l'analyse enregistrée :", error);
+  }
 
   if (modifier || (erreur && !o.description)) return <div className="mx-auto max-w-4xl space-y-4">
     <Link href={`/offres/${id}`} className="text-sm text-indigo-700">← Annuler</Link>

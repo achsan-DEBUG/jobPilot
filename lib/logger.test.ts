@@ -4,6 +4,7 @@ import { format } from "node:util";
 import { Logger } from "./logger";
 
 const methods = ["error", "warn", "info", "debug", "trace"] as const;
+const ansiColor = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]+m`, "g");
 
 test("each threshold includes only its level and more severe levels", (t) => {
   const output: string[] = [];
@@ -16,16 +17,16 @@ test("each threshold includes only its level and more severe levels", (t) => {
     for (const level of methods) logger[level](level);
     assert.equal(output.length, threshold + 1);
     assert.deepEqual(
-      output.map((line) => line.replace(/\x1b\[[\d;]+m/g, "").split(" ")[1]),
+      output.map((line) => line.replace(ansiColor, "").split(" ")[1]),
       methods.slice(0, threshold + 1).map((level) => `[${level.toUpperCase()}]`),
     );
   }
 });
 
 test("uses INFO by default and reads LOG_LEVEL from the environment", (t) => {
-  const log = t.mock.method(console, "log", () => {});
-  t.mock.method(console, "warn", () => {});
-  t.mock.method(console, "error", () => {});
+  const log = t.mock.method(console, "log", () => undefined);
+  t.mock.method(console, "warn", () => undefined);
+  t.mock.method(console, "error", () => undefined);
   const previous = process.env.LOG_LEVEL;
   t.after(() => {
     if (previous === undefined) delete process.env.LOG_LEVEL;

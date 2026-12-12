@@ -9,6 +9,17 @@ Dans le terminal VS Code, depuis le dossier JobPilot :
 
 Ouvrir http://127.0.0.1:3000.
 
+## Qualité du code
+
+ESLint nécessite Node.js 20.19+, 22.13+ ou 24+.
+
+- `npm run lint` : vérifier le code avec ESLint.
+- `npm run format:check` : vérifier le formatage avec Prettier.
+- `npm run format` : appliquer le formatage Prettier.
+
+VS Code recommande les extensions ESLint, Prettier et EditorConfig et formate
+les fichiers à l'enregistrement.
+
 ## Logs backend
 
 Configurer `LOG_LEVEL=INFO` dans `.env.local`, puis redémarrer le serveur.

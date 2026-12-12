@@ -22,7 +22,9 @@
           if ([].concat(x["@type"]).includes("JobPosting")) return x;
           stack.push(...Object.values(x));
         }
-      } catch {}
+      } catch (error) {
+        console.warn("JobPilot : impossible de lire les données JSON-LD.", error);
+      }
     }
   }
   function capture() {

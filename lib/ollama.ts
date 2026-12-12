@@ -129,7 +129,7 @@ ${profile}
 
     if (error instanceof Error && error.name === "AbortError") {
       logger.error(`⏱️ Timeout après ${LLM_TIMEOUTE_MS / 1000}s`);
-      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que ${localAiModel} est installé.`);
+      throw new Error(`Timeout après ${LLM_TIMEOUTE_MS / 1000}s - Ollama est lent ou le modèle n'est pas chargé. Vérifiez 'ollama list' et que ${localAiModel} est installé.`, { cause: error });
     }
 
     // Autres erreurs (réseau, format, etc.)

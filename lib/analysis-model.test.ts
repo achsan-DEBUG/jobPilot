@@ -58,3 +58,16 @@ test("loads analyses saved before model metadata existed", () => {
   assert.equal(reloaded.model, undefined);
   assert.equal(reloaded.score, 70);
 });
+
+test("preserves the original error when Ollama times out", async (t) => {
+  const abortError = new DOMException("Aborted", "AbortError");
+  t.mock.method(globalThis, "fetch", async () => {
+    throw abortError;
+  });
+
+  await assert.rejects(analyseLocalAi("offre", "CV"), (error: Error) => {
+    assert.match(error.message, /Timeout après 200s/);
+    assert.equal(error.cause, abortError);
+    return true;
+  });
+});

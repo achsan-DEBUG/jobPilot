@@ -37,7 +37,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<R
           <h3 className="font-semibold leading-5 text-slate-900 group-hover:text-indigo-700">{o.title}</h3>
           <p className="mt-1 text-sm text-slate-500">{o.company}</p>
         </div>
-        {o.score != null && <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-sm font-bold tabular-nums text-indigo-700">{o.score}<span className="text-xs font-medium text-indigo-500">/100</span></span>}
+        {o.score !== null && o.score !== undefined && <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-sm font-bold tabular-nums text-indigo-700">{o.score}<span className="text-xs font-medium text-indigo-500">/100</span></span>}
       </div>
       {(o.location || o.contract) && <p className="mt-3 truncate text-xs text-slate-500">{[o.location, o.contract].filter(Boolean).join(" · ")}</p>}
       <div className="mt-4 flex items-center justify-between gap-2">
