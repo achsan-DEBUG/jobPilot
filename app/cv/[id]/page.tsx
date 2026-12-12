@@ -43,30 +43,27 @@ export default async function Version({
       <Link href="/cv" className="text-sm font-medium text-slate-500 hover:text-indigo-700">
         ← Mes CV
       </Link>
-      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-7">
-        <div>
-          <div className="mb-2 flex items-center gap-2">
+      <header className="card flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             {v.isMaster && (
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <span className="badge bg-emerald-100 text-emerald-950 ring-emerald-300">
                 CV maître
               </span>
             )}
             {v.offerId && (
-              <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+              <span className="badge bg-indigo-100 text-indigo-950 ring-indigo-300">
                 Version ciblée
               </span>
             )}
           </div>
           <h1>{v.name}</h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 break-words text-sm text-slate-600">
             Créé le {v.createdAt.toLocaleDateString("fr-FR")}
             {relatedOffer ? ` · liée à ${relatedOffer.title} chez ${relatedOffer.company}` : ""}
           </p>
         </div>
-        <a
-          href={`/cv/${v.id}/tex`}
-          className="inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
-        >
+        <a href={`/cv/${v.id}/tex`} className="button-secondary shrink-0">
           Télécharger le .tex ↓
         </a>
       </header>
@@ -90,7 +87,7 @@ export default async function Version({
                   </option>
                 ))}
             </select>
-            <button className="shrink-0">Comparer</button>
+            <button className="button-primary shrink-0">Comparer</button>
           </form>
         </section>
       )}
@@ -131,7 +128,7 @@ export default async function Version({
             celle-ci.
           </p>
         </div>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="field-label">
           Nom de la version
           <input
             name="name"
@@ -140,7 +137,7 @@ export default async function Version({
             className="mt-1.5"
           />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="field-label">
           Associer à une offre
           <select name="offerId" defaultValue={v.offerId ?? ""} className="mt-1.5">
             <option value="">Aucune offre associée</option>
@@ -151,7 +148,7 @@ export default async function Version({
             ))}
           </select>
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="field-label">
           Contenu LaTeX
           <textarea
             name="content"
@@ -176,7 +173,7 @@ export default async function Version({
           <label className="flex items-center gap-2 text-sm text-rose-900">
             <input type="checkbox" required /> Confirmer
           </label>
-          <button className="!bg-rose-700 hover:!bg-rose-800">Supprimer</button>
+          <button className="button-danger">Supprimer</button>
         </form>
       )}
     </div>

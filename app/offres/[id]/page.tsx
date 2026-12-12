@@ -7,17 +7,7 @@ import { localAiModel } from "@/lib/ollama";
 import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
 import { SubmitButton } from "../../submit-button";
-
-const statusStyles: Record<string, string> = {
-  "À analyser": "bg-amber-50 text-amber-800 ring-amber-200",
-  "À postuler": "bg-sky-50 text-sky-800 ring-sky-200",
-  "Candidature envoyée": "bg-indigo-50 text-indigo-800 ring-indigo-200",
-  "Entretien": "bg-violet-50 text-violet-800 ring-violet-200",
-  "Offre reçue": "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  "Refus": "bg-rose-50 text-rose-800 ring-rose-200",
-  "Abandonnée": "bg-slate-100 text-slate-600 ring-slate-200",
-  "Archivée": "bg-slate-100 text-slate-600 ring-slate-200",
-};
+import { StatusBadge } from "../../status-badge";
 
 export default async function Offre({
   params,
@@ -52,14 +42,15 @@ export default async function Offre({
         <Link href={`/offres/${id}`} className="text-sm text-indigo-700">
           ← Annuler
         </Link>
+        <h1>Modifier l’offre</h1>
         {erreur && <p className="err">{erreur}</p>}
         <OfferForm o={o} />
-        <form action={remove} className="flex items-center gap-3 text-sm">
+        <form action={remove} className="flex flex-wrap items-center gap-3 text-sm">
           <input type="hidden" name="id" value={o.id} />
           <label>
             <input type="checkbox" required /> Confirmer la suppression
           </label>
-          <button className="!bg-red-600">Supprimer</button>
+          <button className="button-danger">Supprimer</button>
         </form>
       </div>
     );
@@ -87,17 +78,11 @@ export default async function Offre({
 
   return (
     <div className="mx-auto max-w-5xl space-y-7 pb-16">
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/offres"
-          className="text-sm font-medium text-slate-500 transition hover:text-indigo-700"
-        >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/offres" className="text-sm font-medium text-slate-600 hover:text-indigo-700">
           ← Toutes les offres
         </Link>
-        <Link
-          href={`/offres/${id}?modifier=1`}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:text-indigo-700"
-        >
+        <Link href={`/offres/${id}?modifier=1`} className="button-secondary">
           Modifier l’offre
         </Link>
       </div>
@@ -106,16 +91,14 @@ export default async function Offre({
       {analyse && <p className="ok">Analyse enregistrée avec succès.</p>}
       {erreur && <p className="err">{erreur}</p>}
 
-      <header className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 shadow-sm sm:p-8">
+      <header className="card border-indigo-200 bg-gradient-to-br from-white to-indigo-100/60 sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div className="min-w-0">
-            <div
-              className={`mb-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyles[o.status] ?? statusStyles["Archivée"]}`}
-            >
-              {o.status}
+            <div className="mb-3">
+              <StatusBadge status={o.status} />
             </div>
             <h1>{o.title}</h1>
-            <p className="mt-2 text-lg font-medium text-slate-600">{o.company}</p>
+            <p className="mt-2 break-words text-lg font-medium text-slate-700">{o.company}</p>
             <p className="mt-3 text-sm text-slate-500">
               Ajoutée le {o.createdAt.toLocaleDateString("fr-FR")}
             </p>
@@ -125,7 +108,7 @@ export default async function Offre({
               href={o.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+              className="button-secondary shrink-0"
             >
               Voir l’annonce ↗
             </a>
@@ -135,9 +118,12 @@ export default async function Offre({
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {infos.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <dt className="text-xs font-medium text-slate-500">{label}</dt>
-            <dd className="mt-1.5 text-sm font-semibold text-slate-800">{value || "—"}</dd>
+          <div
+            key={label}
+            className="min-w-0 rounded-lg border border-slate-300 bg-white p-4 shadow-sm"
+          >
+            <dt className="data-label">{label}</dt>
+            <dd className="data-value">{value || "—"}</dd>
           </div>
         ))}
       </dl>
@@ -170,21 +156,19 @@ export default async function Offre({
       <section className="card space-y-6" id="analyse-section">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-600">
-              Local AI · {localAiModel}
-            </p>
+            <p className="eyebrow">Local AI · {localAiModel}</p>
             <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
             {a && (
               <p className="mt-1 text-sm text-slate-500">
                 Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}
               </p>
             )}
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="section-description">
               Comparez l’annonce à votre CV maître et repérez les améliorations possibles.
             </p>
           </div>
           {a && (
-            <span className="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="badge bg-emerald-100 text-emerald-950 ring-emerald-300">
               Analyse disponible
             </span>
           )}
@@ -193,14 +177,14 @@ export default async function Offre({
         {a ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl bg-indigo-50 p-5">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-100 p-5">
                 <p className="text-sm font-medium text-indigo-800">Adéquation actuelle</p>
                 <p className="mt-2 text-4xl font-bold tracking-tight text-indigo-950">
                   {a.score}
                   <span className="ml-1 text-base font-semibold text-indigo-600">/100</span>
                 </p>
               </div>
-              <div className="rounded-2xl bg-emerald-50 p-5">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-100 p-5">
                 <p className="text-sm font-medium text-emerald-800">Après amélioration du CV</p>
                 <p className="mt-2 text-4xl font-bold tracking-tight text-emerald-950">
                   {a.scoreApres}
@@ -301,10 +285,12 @@ export default async function Offre({
       </section>
 
       <details className="card group">
-        <summary className="cursor-pointer list-none font-semibold text-slate-800">
-          Historique des changements de statut{" "}
-          <span className="ml-1 text-slate-400 group-open:hidden">+</span>
-          <span className="ml-1 hidden text-slate-400 group-open:inline">−</span>
+        <summary className="disclosure-summary">
+          Historique des changements de statut
+          <span className="text-xl text-indigo-700" aria-hidden="true">
+            <span className="group-open:hidden">+</span>
+            <span className="hidden group-open:inline">−</span>
+          </span>
         </summary>
         {o.history.length ? (
           <ol className="mt-4 space-y-3 border-l border-slate-200 pl-5">

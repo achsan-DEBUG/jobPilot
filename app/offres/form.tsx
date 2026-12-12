@@ -5,7 +5,7 @@ import { SubmitButton } from "../submit-button";
 
 export function OfferForm({ o }: { o?: JobOffer }) {
   return (
-    <form action={save} className="card grid gap-3 md:grid-cols-2">
+    <form action={save} className={`${o ? "card " : ""}grid gap-4 md:grid-cols-2`}>
       <input type="hidden" name="id" value={o?.id ?? ""} />
       <div className="md:col-span-2">
         <h2>{o ? "Modifier les informations" : "Détails de l’offre"}</h2>
@@ -14,10 +14,7 @@ export function OfferForm({ o }: { o?: JobOffer }) {
         </p>
       </div>
       {FIELDS.map(([n, label]) => (
-        <label
-          key={n}
-          className={`text-sm font-medium text-slate-700 ${n === "url" ? "md:col-span-2" : ""}`}
-        >
+        <label key={n} className={`field-label ${n === "url" ? "md:col-span-2" : ""}`}>
           {label}
           {(n === "title" || n === "company") && <span className="text-rose-600"> *</span>}
           <input
@@ -38,7 +35,7 @@ export function OfferForm({ o }: { o?: JobOffer }) {
           />
         </label>
       ))}
-      <label className="text-sm font-medium text-slate-700">
+      <label className="field-label">
         Statut
         <select name="status" defaultValue={o?.status ?? STATUSES[0]} className="mt-1.5">
           {STATUSES.map((s) => (
@@ -49,7 +46,7 @@ export function OfferForm({ o }: { o?: JobOffer }) {
         </select>
       </label>
       <div className="hidden md:block" />
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">
+      <label className="field-label md:col-span-2">
         Description de l’offre
         <span className="mt-1 block text-xs font-normal text-slate-500">
           Ajoutez le texte de l’annonce pour activer l’analyse IA.
@@ -62,7 +59,7 @@ export function OfferForm({ o }: { o?: JobOffer }) {
           className="mt-2"
         />
       </label>
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">
+      <label className="field-label md:col-span-2">
         Notes personnelles
         <textarea
           name="notes"

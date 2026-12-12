@@ -31,9 +31,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="fr">
       <body>
         <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="hidden border-r border-slate-200 bg-white px-5 py-7 lg:flex lg:flex-col">
+          <aside className="hidden border-r border-slate-300 bg-white px-5 py-7 lg:flex lg:flex-col">
             <Brand />
-            <p className="mt-10 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <p className="mt-10 px-3 text-xs font-bold uppercase tracking-wider text-slate-600">
               Espace de travail
             </p>
             <nav aria-label="Navigation principale" className="mt-3 space-y-1">
@@ -41,7 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <Link
                   key={href}
                   href={href}
-                  className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700"
+                  className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-indigo-100 hover:text-indigo-900 motion-reduce:transition-none"
                 >
                   <span
                     aria-hidden="true"
@@ -53,7 +53,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <div className="mt-auto rounded-2xl bg-slate-50 p-4">
+            <div className="mt-auto rounded-xl border border-indigo-100 bg-indigo-50 p-4">
               <p className="text-sm font-semibold text-slate-800">Gardez le cap</p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
                 Un suivi simple pour avancer vers le bon poste.
@@ -61,18 +61,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </aside>
           <div className="min-w-0">
-            <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6 lg:hidden">
+            <header className="border-b border-slate-300 bg-white px-4 py-4 sm:px-6 lg:hidden">
               <div className="flex flex-col gap-3">
                 <Brand />
                 <nav
                   aria-label="Navigation principale"
-                  className="flex items-center gap-1 border-t border-slate-100 pt-2"
+                  className="flex flex-wrap items-center gap-1 border-t border-slate-200 pt-2"
                 >
                   {navigation.map(({ href, label }) => (
                     <Link
                       key={href}
                       href={href}
-                      className="rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 sm:text-sm"
+                      className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-100 hover:text-indigo-900 sm:text-sm"
                     >
                       {label === "Tableau de bord"
                         ? "Accueil"
@@ -84,7 +84,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </nav>
               </div>
             </header>
-            <main className="w-full space-y-8 px-4 py-6 sm:px-6 lg:py-10">{children}</main>
+            <main className="mx-auto w-full max-w-screen-2xl space-y-7 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              {children}
+            </main>
           </div>
         </div>
       </body>
