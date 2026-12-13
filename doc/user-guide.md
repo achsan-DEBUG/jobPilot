@@ -16,10 +16,21 @@ Ouvrez une offre pour modifier ses informations, ses notes ou son statut. Son hi
 est affiché sur sa page. La liste propose recherche, filtre par statut, tri et vue Kanban. Le
 tableau de bord résume votre suivi.
 
-Sur la page d’une offre, **Description de l’offre** est replié par défaut. Ouvrez ce panneau pour
-lire le texte complet dans une zone non modifiable, avec défilement vertical et poignée de
-redimensionnement. Sa hauteur reste limitée à 34 rem ou 60 % de la hauteur de la fenêtre. **Notes
-personnelles** et **Analyse de votre candidature** sont dépliés par défaut.
+Sur la page d’une offre, **Description de l’offre** est replié par défaut. Ouvrez-le pour consulter
+l’aperçu Markdown, ou choisissez **Source Markdown** pour modifier le texte et l’enregistrer. Les
+descriptions existantes restent stockées dans le même champ texte ; leurs retours à la ligne restent
+visibles dans l’aperçu. Les caractères de syntaxe Markdown peuvent modifier leur présentation. Le
+bouton **Copier** copie la source en mode source, ou le contenu mis en forme en HTML et en texte en
+mode aperçu. La copie HTML dépend des autorisations et des capacités du navigateur.
+
+Avec [Ollama configuré](ollama.md), **Format offre** propose des titres et des listes sans réécrire
+le texte. Vérifiez la proposition : **Accepter et enregistrer** remplace immédiatement la
+description enregistrée, y compris avec vos modifications non enregistrées ; **Refuser** conserve
+votre texte. Aucun historique de description n’est conservé. Si la mise en forme ne peut pas
+préserver le texte en toute sécurité, modifiez-le manuellement. La description est limitée à 30 000
+caractères. L’analyse existante n’est pas actualisée automatiquement après modification.
+
+**Notes personnelles** et **Analyse de votre candidature** sont dépliés par défaut.
 
 Cliquez sur le titre d’un panneau, ou utilisez Entrée ou Espace lorsque ce titre a le focus, pour le
 replier ou le déplier. Le navigateur mémorise ce choix par type de panneau, pour toutes les offres

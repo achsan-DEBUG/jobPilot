@@ -30,6 +30,14 @@ npm run build
 `npm run format` applique Prettier au dépôt. Les fichiers de test utilisent l'API Node.js, mais
 aucune commande de test globale n'est définie dans `package.json`.
 
+## Mise en forme des offres
+
+`POST /api/offres/format` utilise le même modèle `OLLAMA_MODEL` et le même serveur Ollama que
+l’analyse CV/offre. La vérification d’origine compare `Origin` à `X-Forwarded-Host`, puis à `Host`
+en son absence, comme les actions serveur Next.js ; l’URL interne de Next.js peut avoir un autre nom
+d’hôte. Un reverse proxy doit définir `X-Forwarded-Host` avec l’hôte public et remplacer toute
+valeur fournie par le client.
+
 ## Journaux
 
 Configurez `LOG_LEVEL` dans `.env.local` : `ERROR`, `WARN`, `INFO`, `DEBUG` ou `TRACE`. La valeur

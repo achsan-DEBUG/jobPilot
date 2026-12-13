@@ -36,11 +36,9 @@ notes by default. On the CV version page, expand comparison controls by default 
 differences, opening them when a comparison is requested. Remember disclosure choices by panel type
 in the browser.
 
-## 9. Format offer descriptions with an LLM
+## 9. Format offer descriptions with an LLM (done)
 
-Add a "Format offre" button that uses an LLM to improve readability by identifying headings and
-bullet points and removing extra blank lines, without changing the prose. Ideally, store the
-formatted offer as Markdown and render it live in the application.
+The description panel supports Markdown preview, editing, copying, and reviewed Ollama formatting.
 
 ## 10. Generate an offer-specific CV
 
