@@ -6,6 +6,7 @@ import { logger } from "@/lib/logger";
 import { localAiModel } from "@/lib/ollama";
 import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
+import { DescriptionPanel } from "./description-panel";
 import { SubmitButton } from "../../submit-button";
 import { StatusBadge } from "../../status-badge";
 import { ScorePanel } from "../../score";
@@ -17,7 +18,6 @@ import {
   faArrowUpRightFromSquare,
   faChevronDown,
   faPen,
-  faPlus,
   faRotate,
   faTrashCan,
   faWandMagicSparkles,
@@ -163,27 +163,7 @@ export default async function Offre({
         panel="offer-description"
         summary={<h2 id="offer-description-heading">Description de l’offre</h2>}
       >
-        <div className="space-y-3">
-          {!o.description && (
-            <Link
-              href={`/offres/${id}?modifier=1`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200"
-            >
-              <Icon icon={faPlus} />
-              Ajouter une description
-            </Link>
-          )}
-          <textarea
-            aria-labelledby="offer-description-heading"
-            readOnly
-            rows={22}
-            value={
-              o.description ||
-              "Aucune description pour le moment. Ajoutez le texte de l’annonce pour obtenir une analyse IA pertinente."
-            }
-            className="block max-h-[min(34rem,60vh)] overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs"
-          />
-        </div>
+        <DescriptionPanel key={id} id={id} description={o.description} />
       </PersistentDisclosure>
 
       {o.notes && (

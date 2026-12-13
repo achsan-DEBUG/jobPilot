@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, STATUSES } from "@/lib/db";
 import { analyseLocalAi } from "@/lib/ollama";
+import { logger } from "@/lib/logger";
+import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
 const t = z.string().trim().max(30000).default("");
 const Offer = z.object({
   title: t.pipe(z.string().min(1)),
@@ -12,32 +14,86 @@ const Offer = z.object({
   contract: t,
   remote: t,
   salary: t,
-  description: t,
+  description: z.string().max(30000).default(""),
   notes: t,
   url: z.union([z.literal(""), z.url().refine((url) => url.startsWith("http"))]),
   status: z.string().refine((s) => STATUSES.includes(s)),
 });
-export async function save(f: FormData) {
+export async function save(_state: { error: string }, f: FormData) {
   const id = Number(f.get("id")) || 0;
-  const back = id ? `/offres/${id}` : "/offres";
   const p = Offer.safeParse(Object.fromEntries(f));
   if (!p.success)
-    redirect(`${back}?erreur=${encodeURIComponent("Vérifiez l’intitulé, l’entreprise et l’URL.")}`);
+    return { error: "Vérifiez les champs, notamment l’intitulé, l’entreprise et l’URL." };
   const d = { ...p.data, url: p.data.url || null };
   if (d.url && (await db.jobOffer.findFirst({ where: { url: d.url, NOT: { id } } })))
-    redirect(`${back}?erreur=${encodeURIComponent("Une offre avec cette URL existe déjà.")}`);
-  const old = id ? await db.jobOffer.findUniqueOrThrow({ where: { id } }) : null;
-  const changed = old?.status !== d.status;
-  const data = {
-    ...d,
-    appliedAt: old?.appliedAt ?? (d.status === "Candidature envoyée" ? new Date() : null),
-    history: changed ? { create: { status: d.status } } : undefined,
-  };
-  const o = id
-    ? await db.jobOffer.update({ where: { id }, data })
-    : await db.jobOffer.create({ data });
+    return { error: "Une offre avec cette URL existe déjà." };
+  const original = f.get("originalDescription");
+  if (id && typeof original !== "string") return { error: "Description initiale manquante." };
+  const originalDescription = typeof original === "string" ? original : "";
+  const o = await db.$transaction(async (tx) => {
+    const old = id ? await tx.jobOffer.findUnique({ where: { id } }) : null;
+    if (id && !old) return null;
+    const changed = old?.status !== d.status;
+    const { description, ...fields } = d;
+    const descriptionChanged = !old || description !== originalDescription;
+    const data = {
+      ...fields,
+      ...(descriptionChanged ? { description } : {}),
+      appliedAt: old?.appliedAt ?? (d.status === "Candidature envoyée" ? new Date() : null),
+    };
+    if (!old) {
+      return tx.jobOffer.create({
+        data: { ...data, history: { create: { status: d.status } } },
+      });
+    }
+    const updated = await tx.jobOffer.updateMany({
+      where: { id, ...(descriptionChanged ? { description: originalDescription } : {}) },
+      data,
+    });
+    if (!updated.count) return null;
+    if (changed) await tx.applicationHistory.create({ data: { offerId: id, status: d.status } });
+    return { id };
+  });
+  if (!o)
+    return {
+      error:
+        "L’offre a été supprimée ou sa description a changé. Copiez vos modifications avant de recharger.",
+    };
   revalidatePath("/", "layout");
   redirect(`/offres/${o.id}?ok=1`);
+}
+
+export async function saveDescription(input: {
+  id: number;
+  description: string;
+  expected: string;
+}): Promise<{ error?: string }> {
+  const parsed = z
+    .object({
+      id: z.number().int().positive(),
+      description: z.string().max(DESCRIPTION_LIMIT),
+      expected: z.string().max(DESCRIPTION_LIMIT),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { error: "Description invalide ou supérieure à 30 000 caractères." };
+  try {
+    const { id, description, expected } = parsed.data;
+    const updated = await db.jobOffer.updateMany({
+      where: { id, description: expected },
+      data: { description },
+    });
+    if (!updated.count) {
+      return {
+        error:
+          "L’offre a été supprimée ou sa description a changé. Copiez votre texte avant de recharger.",
+      };
+    }
+    revalidatePath("/", "layout");
+    return {};
+  } catch {
+    logger.error("Échec de l’enregistrement de la description.");
+    return { error: "L’enregistrement a échoué. Réessayez sans fermer cette page." };
+  }
 }
 export async function remove(f: FormData) {
   await db.jobOffer.delete({ where: { id: Number(f.get("id")) } });

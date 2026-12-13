@@ -68,7 +68,7 @@ export function ThemeSelector() {
         <legend className="sr-only">Apparence</legend>
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute left-1 top-1 size-9 rounded-full bg-indigo-700 transition-transform motion-reduce:transition-none dark:bg-indigo-400 ${
+          className={`pointer-events-none absolute left-1 top-1 size-9 rounded-full bg-indigo-700 transition-transform motion-reduce:transition-none lg:size-7 dark:bg-indigo-400 ${
             theme === "light"
               ? "translate-x-0"
               : theme === "dark"
@@ -86,7 +86,7 @@ export function ThemeSelector() {
               onChange={() => setTheme(value)}
               className="peer sr-only"
             />
-            <span className="flex size-9 items-center justify-center rounded-full text-sm text-slate-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 dark:text-slate-200 dark:peer-checked:text-slate-950 dark:peer-focus-visible:outline-indigo-400">
+            <span className="flex size-9 items-center justify-center rounded-full text-sm text-slate-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 lg:size-7 dark:text-slate-200 dark:peer-checked:text-slate-950 dark:peer-focus-visible:outline-indigo-400">
               <Icon icon={icon} aria-hidden="true" />
             </span>
             <span className="sr-only">{label}</span>
