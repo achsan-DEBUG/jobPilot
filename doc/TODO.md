@@ -24,13 +24,17 @@ Let users select dark, light, or automatic theme mode.
 
 Keep the left navigation sidebar visible while the page content scrolls.
 
-## 7. Limit the job offer panel height
+## 7. Limit the job offer panel height (done)
 
-On the offer page, set a maximum height for the job offer panel and enable vertical scrolling.
+On the offer page, display the description in a read-only, vertically resizable text area matching
+the CV's LaTeX field. Limit its height to `min(34rem, 60vh)` and enable vertical scrolling.
 
-## 8. Move the analysis block
+## 8. Make supporting panels collapsible (done)
 
-On the offer page, display the analysis block before the offer details.
+Keep the current offer-page order. Collapse the description by default; expand analysis and personal
+notes by default. On the CV version page, expand comparison controls by default and collapse
+differences, opening them when a comparison is requested. Remember disclosure choices by panel type
+in the browser.
 
 ## 9. Format offer descriptions with an LLM
 

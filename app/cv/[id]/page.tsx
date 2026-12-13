@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { newVersion, removeVersion } from "../actions";
 import { SubmitButton } from "../../submit-button";
+import { PersistentDisclosure } from "../../persistent-disclosure";
 import {
   Icon,
   faArrowLeft,
@@ -83,8 +84,11 @@ export default async function Version({
       </header>
 
       {all.length > 1 && (
-        <section className="card">
-          <h2>Comparer avec une autre version</h2>
+        <PersistentDisclosure
+          panel="cv-comparison"
+          defaultOpen
+          summary={<h2>Comparer avec une autre version</h2>}
+        >
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             Les ajouts et suppressions seront mis en évidence.
           </p>
@@ -106,14 +110,18 @@ export default async function Version({
               Comparer
             </button>
           </form>
-        </section>
+        </PersistentDisclosure>
       )}
 
       {ref && (
-        <section className="card">
+        <PersistentDisclosure
+          key={ref.id}
+          panel="cv-diff"
+          forceOpen
+          summary={<h2>Différence entre les versions</h2>}
+        >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2>Différence entre les versions</h2>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 {ref.name}
                 <Icon icon={faArrowRight} />
@@ -137,7 +145,7 @@ export default async function Version({
               </div>
             ))}
           </div>
-        </section>
+        </PersistentDisclosure>
       )}
 
       <form key={v.id} action={newVersion} className="card space-y-4">

@@ -9,6 +9,7 @@ import { OfferForm } from "../form";
 import { SubmitButton } from "../../submit-button";
 import { StatusBadge } from "../../status-badge";
 import { ScorePanel } from "../../score";
+import { PersistentDisclosure } from "../../persistent-disclosure";
 import {
   Icon,
   faArrowLeft,
@@ -158,9 +159,11 @@ export default async function Offre({
         ))}
       </dl>
 
-      <section className="card">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2>Description de l’offre</h2>
+      <PersistentDisclosure
+        panel="offer-description"
+        summary={<h2 id="offer-description-heading">Description de l’offre</h2>}
+      >
+        <div className="space-y-3">
           {!o.description && (
             <Link
               href={`/offres/${id}?modifier=1`}
@@ -170,167 +173,179 @@ export default async function Offre({
               Ajouter une description
             </Link>
           )}
+          <textarea
+            aria-labelledby="offer-description-heading"
+            readOnly
+            rows={22}
+            value={
+              o.description ||
+              "Aucune description pour le moment. Ajoutez le texte de l’annonce pour obtenir une analyse IA pertinente."
+            }
+            className="block max-h-[min(34rem,60vh)] overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs"
+          />
         </div>
-        <p className="whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
-          {o.description ||
-            "Aucune description pour le moment. Ajoutez le texte de l’annonce pour obtenir une analyse IA pertinente."}
-        </p>
-      </section>
+      </PersistentDisclosure>
 
       {o.notes && (
-        <section className="card">
-          <h2 className="mb-2">Notes personnelles</h2>
+        <PersistentDisclosure panel="offer-notes" defaultOpen summary={<h2>Notes personnelles</h2>}>
           <p className="whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
             {o.notes}
           </p>
-        </section>
+        </PersistentDisclosure>
       )}
 
-      <section className="card space-y-6" id="analyse-section">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-          <div>
-            <p className="eyebrow">Local AI · {localAiModel}</p>
-            <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
-            {a && (
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}
-              </p>
-            )}
-            <p className="section-description">
-              Comparez l’annonce à votre CV maître et repérez les améliorations possibles.
-            </p>
-          </div>
-          {a && (
-            <span className="badge bg-green-100 dark:bg-green-950 text-green-950 dark:text-green-100">
-              Analyse disponible
-            </span>
-          )}
-        </div>
-
-        {a ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ScorePanel label="Adéquation actuelle" score={a.score} />
-              <ScorePanel label="Après amélioration du CV" score={a.scoreApres} />
-            </div>
-            <p className="text-sm leading-6 text-slate-700 dark:text-slate-200">
-              {a.justification}
-            </p>
-
-            <div className="rounded-2xl border border-indigo-100 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950 p-5">
-              <h3 className="font-semibold text-indigo-950 dark:text-indigo-100">
-                Pistes d’amélioration du CV
-              </h3>
-              {a.modificationsCV.length ? (
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  {a.modificationsCV.map((m, i) => (
-                    <article
-                      key={i}
-                      className="rounded-xl border border-indigo-100 dark:border-indigo-800 bg-white dark:bg-slate-900 p-4"
-                    >
-                      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-                        {i + 1}. {m.section}
-                      </p>
-                      {m.avant && (
-                        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 line-through">
-                          {m.avant}
-                        </p>
-                      )}
-                      <p className="mt-2 text-sm font-medium leading-6 text-green-800 dark:text-green-200">
-                        {m.apres}
-                      </p>
-                      <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                        {m.raison}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                  Aucune modification de CV détaillée n’est disponible pour cette analyse.
+      <PersistentDisclosure
+        panel="offer-analysis"
+        defaultOpen
+        id="analyse-section"
+        summary={
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+            <div>
+              <p className="eyebrow">Local AI · {localAiModel}</p>
+              <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
+              {a && (
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}
                 </p>
               )}
+              <p className="section-description">
+                Comparez l’annonce à votre CV maître et repérez les améliorations possibles.
+              </p>
             </div>
+            {a && (
+              <span className="badge bg-green-100 dark:bg-green-950 text-green-950 dark:text-green-100">
+                Analyse disponible
+              </span>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-6">
+          {a ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ScorePanel label="Adéquation actuelle" score={a.score} />
+                <ScorePanel label="Après amélioration du CV" score={a.scoreApres} />
+              </div>
+              <p className="text-sm leading-6 text-slate-700 dark:text-slate-200">
+                {a.justification}
+              </p>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              {points("En résumé", a.resume)}
-              {points("Points forts", a.pointsForts)}
-              {points("À renforcer", a.lacunes)}
-              {points("Points à vérifier", a.incertitudes)}
-            </div>
-          </>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-5">
-            {o.analysis && (
-              <p className="mb-3 text-sm font-medium text-amber-800 dark:text-amber-200">
-                L’analyse enregistrée n’est pas lisible. Relancez-la pour obtenir un nouveau
-                résultat.
-              </p>
-            )}
-            {!o.description && (
-              <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-                Ajoutez la description complète de l’offre pour lancer l’analyse.
-              </p>
-            )}
-            {!masterCv && (
-              <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-                Importez d’abord votre CV maître dans{" "}
-                <Link
-                  href="/cv"
-                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 underline"
+              <div className="rounded-2xl border border-indigo-100 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950 p-5">
+                <h3 className="font-semibold text-indigo-950 dark:text-indigo-100">
+                  Pistes d’amélioration du CV
+                </h3>
+                {a.modificationsCV.length ? (
+                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    {a.modificationsCV.map((m, i) => (
+                      <article
+                        key={i}
+                        className="rounded-xl border border-indigo-100 dark:border-indigo-800 bg-white dark:bg-slate-900 p-4"
+                      >
+                        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+                          {i + 1}. {m.section}
+                        </p>
+                        {m.avant && (
+                          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 line-through">
+                            {m.avant}
+                          </p>
+                        )}
+                        <p className="mt-2 text-sm font-medium leading-6 text-green-800 dark:text-green-200">
+                          {m.apres}
+                        </p>
+                        <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                          {m.raison}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                    Aucune modification de CV détaillée n’est disponible pour cette analyse.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                {points("En résumé", a.resume)}
+                {points("Points forts", a.pointsForts)}
+                {points("À renforcer", a.lacunes)}
+                {points("Points à vérifier", a.incertitudes)}
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-5">
+              {o.analysis && (
+                <p className="mb-3 text-sm font-medium text-amber-800 dark:text-amber-200">
+                  L’analyse enregistrée n’est pas lisible. Relancez-la pour obtenir un nouveau
+                  résultat.
+                </p>
+              )}
+              {!o.description && (
+                <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+                  Ajoutez la description complète de l’offre pour lancer l’analyse.
+                </p>
+              )}
+              {!masterCv && (
+                <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+                  Importez d’abord votre CV maître dans{" "}
+                  <Link
+                    href="/cv"
+                    className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 underline"
+                  >
+                    Mes CV
+                    <Icon icon={faArrowRight} className="text-xs" />
+                  </Link>
+                  .
+                </p>
+              )}
+              <form
+                action={runAnalysis}
+                className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
+              >
+                <input type="hidden" name="id" value={o.id} />
+                <SubmitButton
+                  icon={faWandMagicSparkles}
+                  pendingText="Analyse en cours…"
+                  disabled={!canAnalyse}
                 >
-                  Mes CV
-                  <Icon icon={faArrowRight} className="text-xs" />
-                </Link>
-                .
-              </p>
-            )}
+                  Analyser avec Local AI
+                </SubmitButton>
+                {(!o.description || !masterCv) && (
+                  <Link
+                    href={!o.description ? `/offres/${id}?modifier=1` : "/cv"}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200"
+                  >
+                    {!o.description ? "Compléter l’offre" : "Importer mon CV"}
+                    <Icon icon={faArrowRight} />
+                  </Link>
+                )}
+              </form>
+            </div>
+          )}
+
+          {a && (
             <form
               action={runAnalysis}
-              className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
+              className="border-t border-slate-100 dark:border-slate-700 pt-5"
             >
               <input type="hidden" name="id" value={o.id} />
               <SubmitButton
-                icon={faWandMagicSparkles}
-                pendingText="Analyse en cours…"
+                icon={faRotate}
+                pendingText="Mise à jour de l’analyse…"
                 disabled={!canAnalyse}
               >
-                Analyser avec Local AI
+                Actualiser l’analyse
               </SubmitButton>
-              {(!o.description || !masterCv) && (
-                <Link
-                  href={!o.description ? `/offres/${id}?modifier=1` : "/cv"}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200"
-                >
-                  {!o.description ? "Compléter l’offre" : "Importer mon CV"}
-                  <Icon icon={faArrowRight} />
-                </Link>
+              {!canAnalyse && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                  Une description et un CV maître sont nécessaires pour actualiser.
+                </p>
               )}
             </form>
-          </div>
-        )}
-
-        {a && (
-          <form
-            action={runAnalysis}
-            className="border-t border-slate-100 dark:border-slate-700 pt-5"
-          >
-            <input type="hidden" name="id" value={o.id} />
-            <SubmitButton
-              icon={faRotate}
-              pendingText="Mise à jour de l’analyse…"
-              disabled={!canAnalyse}
-            >
-              Actualiser l’analyse
-            </SubmitButton>
-            {!canAnalyse && (
-              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                Une description et un CV maître sont nécessaires pour actualiser.
-              </p>
-            )}
-          </form>
-        )}
-      </section>
+          )}
+        </div>
+      </PersistentDisclosure>
 
       <details className="card group">
         <summary className="disclosure-summary">
