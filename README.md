@@ -14,11 +14,47 @@ Ouvrir http://127.0.0.1:3000.
 ESLint nécessite Node.js 20.19+, 22.13+ ou 24+.
 
 - `npm run lint` : vérifier le code avec ESLint.
+- `npm run typecheck` : vérifier les types TypeScript.
+- `npm run build` : compiler l'application pour la production.
 - `npm run format:check` : vérifier le formatage avec Prettier.
 - `npm run format` : appliquer le formatage Prettier.
 
 VS Code recommande les extensions ESLint, Prettier et EditorConfig et formate les fichiers à
 l'enregistrement.
+
+## Intégration continue et publication
+
+Chaque push et chaque création ou mise à jour de pull request exécutent les mêmes vérifications :
+formatage, lint, types et compilation. Un push sur une branche avec une pull request ouverte
+déclenche donc les deux workflows ; le résultat de **CI** est affiché sur la pull request.
+
+Pour publier, lancer manuellement **Release** sur `main` et choisir `patch`, `minor` ou `major`.
+Après les vérifications, le workflow incrémente la version, crée un commit et un tag, puis publie
+une archive source et des notes générées sur GitHub. Les utilisateurs doivent installer les
+dépendances et compiler l'application depuis cette archive.
+
+Les fichiers de `.github/rulesets/` ne modifient pas automatiquement les règles sur GitHub : si ces
+règles sont utilisées, configurer la vérification requise
+`Checks / Format, lint, typecheck, and build` sur GitHub après son premier passage.
+
+Le jeton utilisé pour la publication doit pouvoir écrire sur `main` et créer des tags et des
+releases. Si les protections empêchent le `GITHUB_TOKEN` de pousser, configurer le secret
+`RELEASE_TOKEN` avec un jeton à accès limité disposant du droit d'écriture sur le contenu et dont
+l'identité est autorisée à contourner la règle de `main`. Ce contournement doit être configuré
+explicitement sur GitHub ; les règles fournies ne l'autorisent pas pour les pushs directs.
+
+Si `main` avance pendant l'exécution, le push échoue et il faut relancer le workflow. Les commits
+créés avec `GITHUB_TOKEN` ne déclenchent pas de nouveaux workflows ; ceux créés avec un jeton
+personnel peuvent les déclencher.
+
+Si la création de la release échoue après le push, ne pas relancer le workflow : cela incrémenterait
+à nouveau la version. Créer plutôt l'archive et la release à partir du tag existant, en remplaçant
+`X.Y.Z` par la version publiée :
+
+```sh
+git archive --format=tar.gz --prefix=jobpilot-X.Y.Z/ -o jobpilot-X.Y.Z.tar.gz vX.Y.Z
+gh release create vX.Y.Z jobpilot-X.Y.Z.tar.gz --verify-tag --generate-notes
+```
 
 ## Logs backend
 

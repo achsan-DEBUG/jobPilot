@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
+import { StatusBadge } from "./status-badge";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const all = await db.jobOffer.findMany({
@@ -51,29 +52,22 @@ export default async function Dashboard() {
     <>
       <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <h2>Votre recherche d’emploi</h2>
-          <p className="mt-2 text-sm text-slate-500">
+          <h1>Votre recherche d’emploi</h1>
+          <p className="section-description">
             Un aperçu clair de vos candidatures et de vos prochaines étapes.
           </p>
         </div>
-        <Link
-          href="/offres?ajouter=1#nouvelle-offre"
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-        >
+        <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary">
           + Ajouter une offre
         </Link>
       </header>
 
       <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
-          <Link
-            key={stat.label}
-            href={stat.href}
-            className="card group transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
-          >
+          <Link key={stat.label} href={stat.href} className="card card-hover group">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                <p className="data-label">{stat.label}</p>
                 <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">
                   {stat.value}
                 </p>
@@ -100,10 +94,7 @@ export default async function Dashboard() {
               analyse adaptée à votre CV.
             </p>
           </div>
-          <Link
-            href="/offres?ajouter=1#nouvelle-offre"
-            className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
+          <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary shrink-0">
             Ajouter ma première offre
           </Link>
         </section>
@@ -140,7 +131,7 @@ export default async function Dashboard() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-indigo-500 transition-all"
+                        className="h-full rounded-full bg-indigo-600 transition-all motion-reduce:transition-none"
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
@@ -166,11 +157,13 @@ export default async function Dashboard() {
                   <Link
                     key={o.id}
                     href={`/offres/${o.id}`}
-                    className="block rounded-xl border border-slate-100 p-3 transition hover:border-indigo-200 hover:bg-indigo-50/50"
+                    className="card-hover block rounded-lg border border-slate-300 p-3"
                   >
-                    <p className="font-semibold text-slate-900">{o.title}</p>
-                    <p className="mt-1 text-sm text-slate-500">{o.company}</p>
-                    <p className="mt-2 text-xs font-medium text-indigo-700">{o.status} →</p>
+                    <p className="break-words font-semibold text-slate-900">{o.title}</p>
+                    <p className="mt-1 break-words text-sm text-slate-600">{o.company}</p>
+                    <div className="mt-3">
+                      <StatusBadge status={o.status} />
+                    </div>
                   </Link>
                 ))}
               </div>
@@ -187,7 +180,7 @@ export default async function Dashboard() {
       {all.length > 0 && (
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2>Offres récentes</h2>
               <p className="mt-1 text-sm text-slate-500">
                 Les dernières annonces ajoutées à votre suivi
@@ -205,21 +198,24 @@ export default async function Dashboard() {
               <Link
                 key={o.id}
                 href={`/offres/${o.id}`}
-                className="flex flex-col gap-2 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                className="flex flex-col gap-2 py-4 transition-colors hover:bg-slate-50 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between sm:px-2"
               >
-                <div>
-                  <p className="font-semibold text-slate-900">{o.title}</p>
-                  <p className="mt-1 text-sm text-slate-500">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-slate-900">{o.title}</p>
+                  <p className="mt-1 break-words text-sm text-slate-600">
                     {o.company}
                     {o.location ? ` · ${o.location}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                    {o.status}
-                  </span>
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <StatusBadge status={o.status} />
                   {o.score !== null && o.score !== undefined && (
-                    <span className="font-semibold text-indigo-700">{o.score}/100</span>
+                    <span
+                      className="score"
+                      aria-label={`Score de compatibilité : ${o.score} sur 100`}
+                    >
+                      {o.score}/100
+                    </span>
                   )}
                 </div>
               </Link>

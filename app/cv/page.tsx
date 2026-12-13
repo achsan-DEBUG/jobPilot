@@ -15,7 +15,7 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
   return (
     <div className="space-y-7">
       <header>
-        <p className="mb-2 text-sm font-medium text-indigo-700">Votre profil professionnel</p>
+        <p className="eyebrow mb-2">Votre profil professionnel</p>
         <h1>Mes CV</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
           Gérez votre CV maître et les versions adaptées à vos candidatures. Le CV maître est
@@ -46,7 +46,7 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
         </div>
         {!master && (
           <form action={importMaster} className="flex w-full flex-col gap-3 sm:max-w-sm">
-            <label className="text-xs font-semibold text-slate-600">
+            <label className="field-label">
               Fichier LaTeX · 500 Ko maximum
               <input type="file" name="file" accept=".tex" required className="mt-2" />
             </label>
@@ -59,23 +59,19 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="text-xl">Versions enregistrées</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="section-description">
               {list.length} version{list.length > 1 ? "s" : ""} dans votre espace
             </p>
           </div>
         </div>
 
         {list.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {list.map((v) => (
-              <Link
-                key={v.id}
-                href={`/cv/${v.id}`}
-                className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
-              >
+              <Link key={v.id} href={`/cv/${v.id}`} className="card card-hover group">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-semibold text-slate-900 group-hover:text-indigo-700">
+                  <div className="min-w-0">
+                    <h3 className="break-words font-semibold text-slate-900 group-hover:text-indigo-700">
                       {v.name}
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
@@ -83,12 +79,12 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
                     </p>
                   </div>
                   {v.isMaster && (
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                    <span className="badge shrink-0 bg-emerald-100 text-emerald-950 ring-emerald-300">
                       CV maître
                     </span>
                   )}
                 </div>
-                <p className="mt-4 text-sm text-slate-500">
+                <p className="mt-4 break-words text-sm text-slate-600">
                   {v.offer
                     ? `Version liée à ${v.offer.title} · ${v.offer.company}`
                     : "Version générale"}

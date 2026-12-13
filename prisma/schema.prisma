@@ -1,9 +1,9 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 datasource db {
   provider = "sqlite"
-  url      = "file:./jobpilot.db"
 }
 model JobOffer {
   id        Int      @id @default(autoincrement())

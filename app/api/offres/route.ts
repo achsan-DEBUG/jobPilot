@@ -13,7 +13,7 @@ const Body = z.object({
   remote: s,
   salary: s,
   description: s,
-  url: z.string().url().startsWith("http"),
+  url: z.url().refine((url) => url.startsWith("http")),
 });
 export async function POST(req: Request) {
   const token = process.env.JOBPILOT_TOKEN;

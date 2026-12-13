@@ -14,7 +14,7 @@ const Offer = z.object({
   salary: t,
   description: t,
   notes: t,
-  url: z.union([z.literal(""), z.string().url().startsWith("http")]),
+  url: z.union([z.literal(""), z.url().refine((url) => url.startsWith("http"))]),
   status: z.string().refine((s) => STATUSES.includes(s)),
 });
 export async function save(f: FormData) {

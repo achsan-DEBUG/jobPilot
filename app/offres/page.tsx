@@ -1,17 +1,7 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
 import { OfferForm } from "./form";
-
-const statusStyles: Record<string, string> = {
-  "À analyser": "bg-amber-50 text-amber-800 ring-amber-200",
-  "À postuler": "bg-sky-50 text-sky-800 ring-sky-200",
-  "Candidature envoyée": "bg-indigo-50 text-indigo-800 ring-indigo-200",
-  "Entretien": "bg-violet-50 text-violet-800 ring-violet-200",
-  "Offre reçue": "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  "Refus": "bg-rose-50 text-rose-800 ring-rose-200",
-  "Abandonnée": "bg-slate-100 text-slate-600 ring-slate-200",
-  "Archivée": "bg-slate-100 text-slate-600 ring-slate-200",
-};
+import { StatusBadge } from "../status-badge";
 
 export default async function Offres({
   searchParams,
@@ -34,40 +24,33 @@ export default async function Offres({
   });
   const kanban = vue === "kanban";
 
-  const badge = (status: string) => (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${statusStyles[status] ?? statusStyles["Archivée"]}`}
-    >
-      {status}
-    </span>
-  );
   const offerCard = (o: (typeof offers)[number]) => (
     <Link
       key={o.id}
       href={`/offres/${o.id}`}
-      className="group block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+      className="card-hover group block rounded-xl border border-slate-300 bg-white p-4 shadow-sm"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-semibold leading-5 text-slate-900 group-hover:text-indigo-700">
+          <h3 className="break-words font-semibold leading-5 text-slate-900 group-hover:text-indigo-700">
             {o.title}
           </h3>
-          <p className="mt-1 text-sm text-slate-500">{o.company}</p>
+          <p className="mt-1 break-words text-sm text-slate-600">{o.company}</p>
         </div>
         {o.score !== null && o.score !== undefined && (
-          <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-sm font-bold tabular-nums text-indigo-700">
+          <span className="score" aria-label={`Score de compatibilité : ${o.score} sur 100`}>
             {o.score}
-            <span className="text-xs font-medium text-indigo-500">/100</span>
+            <span className="text-xs font-medium text-indigo-700">/100</span>
           </span>
         )}
       </div>
       {(o.location || o.contract) && (
-        <p className="mt-3 truncate text-xs text-slate-500">
+        <p className="mt-3 break-words text-xs text-slate-600">
           {[o.location, o.contract].filter(Boolean).join(" · ")}
         </p>
       )}
-      <div className="mt-4 flex items-center justify-between gap-2">
-        {badge(o.status)}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <StatusBadge status={o.status} />
         <span className="text-xs text-slate-400">{o.createdAt.toLocaleDateString("fr-FR")}</span>
       </div>
     </Link>
@@ -77,25 +60,22 @@ export default async function Offres({
     <div className="space-y-7">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-2 text-sm font-medium text-indigo-700">Votre pipeline</p>
+          <p className="eyebrow mb-2">Votre pipeline</p>
           <h1>Offres et candidatures</h1>
           <p className="mt-2 text-sm text-slate-500">
             {offers.length} offre{offers.length > 1 ? "s" : ""} affichée
             {offers.length > 1 ? "s" : ""}
           </p>
         </div>
-        <Link
-          href="/offres?ajouter=1#nouvelle-offre"
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-        >
+        <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary">
           + Ajouter une offre
         </Link>
       </header>
 
       {erreur && <p className="err">{erreur}</p>}
 
-      <form className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_minmax(180px,0.7fr)_minmax(160px,0.6fr)_minmax(140px,0.5fr)_auto] lg:items-end">
-        <label className="text-xs font-semibold text-slate-600">
+      <form className="card grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(180px,0.7fr)_minmax(160px,0.6fr)_minmax(140px,0.5fr)_auto] xl:items-end">
+        <label className="field-label">
           Rechercher
           <input
             name="q"
@@ -104,7 +84,7 @@ export default async function Offres({
             className="mt-1.5"
           />
         </label>
-        <label className="text-xs font-semibold text-slate-600">
+        <label className="field-label">
           Statut
           <select name="statut" defaultValue={statut} className="mt-1.5">
             <option value="">Tous les statuts</option>
@@ -115,7 +95,7 @@ export default async function Offres({
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-slate-600">
+        <label className="field-label">
           Trier par
           <select name="tri" defaultValue={tri} className="mt-1.5">
             <option value="date">Plus récentes</option>
@@ -123,14 +103,14 @@ export default async function Offres({
             <option value="score">Score IA</option>
           </select>
         </label>
-        <label className="text-xs font-semibold text-slate-600">
+        <label className="field-label">
           Affichage
           <select name="vue" defaultValue={vue} className="mt-1.5">
             <option value="">Cartes</option>
             <option value="kanban">Kanban</option>
           </select>
         </label>
-        <button className="w-full sm:col-span-2 lg:col-span-1">Appliquer</button>
+        <button className="button-primary w-full sm:col-span-2 xl:col-span-1">Appliquer</button>
       </form>
 
       {!offers.length ? (
@@ -158,10 +138,7 @@ export default async function Offres({
                 Effacer les filtres
               </Link>
             ) : (
-              <Link
-                href="/offres?ajouter=1#nouvelle-offre"
-                className="mt-5 inline-flex rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-              >
+              <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary mt-5">
                 Ajouter une offre
               </Link>
             )}
@@ -195,7 +172,10 @@ export default async function Offres({
           })}
         </div>
       ) : (
-        <section aria-label="Liste des offres" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section
+          aria-label="Liste des offres"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
           {offers.map(offerCard)}
         </section>
       )}
@@ -205,7 +185,7 @@ export default async function Offres({
         open={ajouter === "1" || !offers.length || Boolean(erreur)}
         className="card group"
       >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+        <summary className="disclosure-summary">
           <span>
             <span className="block font-semibold text-slate-900">
               {offers.length ? "Ajouter une nouvelle offre" : "Ajouter une offre"}
@@ -215,7 +195,7 @@ export default async function Offres({
             </span>
           </span>
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-lg font-semibold text-indigo-700 transition group-open:rotate-45"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-lg font-semibold text-indigo-800 transition-transform group-open:rotate-45 motion-reduce:transition-none"
             aria-hidden="true"
           >
             +
