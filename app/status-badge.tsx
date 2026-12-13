@@ -1,12 +1,12 @@
 const statusStyles: Record<string, string> = {
-  "À analyser": "bg-amber-100 text-amber-950 ring-amber-300",
-  "À postuler": "bg-sky-100 text-sky-950 ring-sky-300",
-  "Candidature envoyée": "bg-indigo-100 text-indigo-950 ring-indigo-300",
-  "Entretien": "bg-violet-100 text-violet-950 ring-violet-300",
-  "Offre reçue": "bg-emerald-100 text-emerald-950 ring-emerald-300",
-  "Refus": "bg-rose-100 text-rose-950 ring-rose-300",
-  "Abandonnée": "bg-slate-100 text-slate-800 ring-slate-300",
-  "Archivée": "bg-slate-100 text-slate-800 ring-slate-300",
+  "À analyser": "bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-100",
+  "À postuler": "bg-sky-100 dark:bg-sky-950 text-sky-950 dark:text-sky-100",
+  "Candidature envoyée": "bg-indigo-100 dark:bg-indigo-950 text-indigo-950 dark:text-indigo-100",
+  "Entretien": "bg-sky-100 dark:bg-sky-950 text-sky-950 dark:text-sky-100",
+  "Offre reçue": "bg-green-100 dark:bg-green-950 text-green-950 dark:text-green-100",
+  "Refus": "bg-red-100 dark:bg-red-950 text-red-950 dark:text-red-100",
+  "Abandonnée": "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200",
+  "Archivée": "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200",
 };
 
 export function StatusBadge({ status }: { status: string }) {

@@ -51,7 +51,7 @@ export default async function Version({
     <div className="mx-auto max-w-5xl space-y-7">
       <Link
         href="/cv"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-700"
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300"
       >
         <Icon icon={faArrowLeft} />
         Mes CV
@@ -60,18 +60,18 @@ export default async function Version({
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {v.isMaster && (
-              <span className="badge bg-emerald-100 text-emerald-950 ring-emerald-300">
+              <span className="badge bg-green-100 dark:bg-green-950 text-green-950 dark:text-green-100">
                 CV maître
               </span>
             )}
             {v.offerId && (
-              <span className="badge bg-indigo-100 text-indigo-950 ring-indigo-300">
+              <span className="badge bg-indigo-100 dark:bg-indigo-950 text-indigo-950 dark:text-indigo-100">
                 Version ciblée
               </span>
             )}
           </div>
           <h1>{v.name}</h1>
-          <p className="mt-2 break-words text-sm text-slate-600">
+          <p className="mt-2 break-words text-sm text-slate-600 dark:text-slate-300">
             Créé le {v.createdAt.toLocaleDateString("fr-FR")}
             {relatedOffer ? ` · liée à ${relatedOffer.title} chez ${relatedOffer.company}` : ""}
           </p>
@@ -85,7 +85,7 @@ export default async function Version({
       {all.length > 1 && (
         <section className="card">
           <h2>Comparer avec une autre version</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             Les ajouts et suppressions seront mis en évidence.
           </p>
           <form className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -114,7 +114,7 @@ export default async function Version({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2>Différence entre les versions</h2>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 {ref.name}
                 <Icon icon={faArrowRight} />
                 <span className="sr-only">vers</span>
@@ -122,15 +122,15 @@ export default async function Version({
               </p>
             </div>
             <div className="flex gap-3 text-xs font-medium">
-              <span className="text-emerald-700">+ Ajouté</span>
-              <span className="text-rose-700">− Supprimé</span>
+              <span className="text-green-800 dark:text-green-200">+ Ajouté</span>
+              <span className="text-red-700 dark:text-red-300">− Supprimé</span>
             </div>
           </div>
-          <div className="max-h-[34rem] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div className="max-h-[34rem] overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
             {diff(ref.content.split(/\r?\n/), v.content.split(/\r?\n/)).map(([mark, line], i) => (
               <div
                 key={i}
-                className={`whitespace-pre-wrap break-all px-2 py-0.5 font-mono text-xs leading-5 ${mark === "+" ? "bg-emerald-100 text-emerald-900" : mark === "-" ? "bg-rose-100 text-rose-900" : "text-slate-500"}`}
+                className={`whitespace-pre-wrap break-all px-2 py-0.5 font-mono text-xs leading-5 ${mark === "+" ? "bg-green-100 dark:bg-green-950 text-green-900 dark:text-green-100" : mark === "-" ? "bg-red-100 dark:bg-red-950 text-red-900 dark:text-red-100" : "text-slate-600 dark:text-slate-300"}`}
               >
                 <span className="mr-2 inline-block w-3 select-none font-bold">{mark}</span>
                 {line || " "}
@@ -143,7 +143,7 @@ export default async function Version({
       <form key={v.id} action={newVersion} className="card space-y-4">
         <div>
           <h2>Créer une version adaptée</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             Modifiez le contenu puis enregistrez-le comme une nouvelle version, sans écraser
             celle-ci.
           </p>
@@ -185,14 +185,18 @@ export default async function Version({
       {!v.isMaster && (
         <form
           action={removeVersion}
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50/60 p-5 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-red-200 dark:border-red-800 bg-red-50/60 dark:bg-red-950 p-5 sm:flex-row sm:items-center"
         >
           <div>
-            <p className="text-sm font-semibold text-rose-900">Supprimer cette version</p>
-            <p className="mt-1 text-xs text-rose-700">Cette action est définitive.</p>
+            <p className="text-sm font-semibold text-red-900 dark:text-red-100">
+              Supprimer cette version
+            </p>
+            <p className="mt-1 text-xs text-red-700 dark:text-red-300">
+              Cette action est définitive.
+            </p>
           </div>
           <input type="hidden" name="id" value={v.id} />
-          <label className="flex items-center gap-2 text-sm text-rose-900">
+          <label className="flex items-center gap-2 text-sm text-red-900 dark:text-red-100">
             <input type="checkbox" required /> Confirmer
           </label>
           <button className="button-danger">

@@ -8,6 +8,7 @@ import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
 import { SubmitButton } from "../../submit-button";
 import { StatusBadge } from "../../status-badge";
+import { ScorePanel } from "../../score";
 import {
   Icon,
   faArrowLeft,
@@ -54,7 +55,7 @@ export default async function Offre({
       <div className="mx-auto max-w-4xl space-y-4">
         <Link
           href={`/offres/${id}`}
-          className="inline-flex items-center gap-2 text-sm text-indigo-700"
+          className="inline-flex items-center gap-2 text-sm text-indigo-700 dark:text-indigo-300"
         >
           <Icon icon={faXmark} />
           Annuler
@@ -101,7 +102,7 @@ export default async function Offre({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/offres"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-700 dark:hover:text-indigo-300"
         >
           <Icon icon={faArrowLeft} />
           Toutes les offres
@@ -116,15 +117,17 @@ export default async function Offre({
       {analyse && <p className="ok">Analyse enregistrée avec succès.</p>}
       {erreur && <p className="err">{erreur}</p>}
 
-      <header className="card border-indigo-200 bg-gradient-to-br from-white to-indigo-100/60 sm:p-8">
+      <header className="card border-indigo-200 dark:border-indigo-800 bg-gradient-to-br from-white dark:from-slate-900 to-indigo-100/60 dark:to-indigo-950 sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div className="min-w-0">
             <div className="mb-3">
               <StatusBadge status={o.status} />
             </div>
             <h1>{o.title}</h1>
-            <p className="mt-2 break-words text-lg font-medium text-slate-700">{o.company}</p>
-            <p className="mt-3 text-sm text-slate-500">
+            <p className="mt-2 break-words text-lg font-medium text-slate-700 dark:text-slate-200">
+              {o.company}
+            </p>
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
               Ajoutée le {o.createdAt.toLocaleDateString("fr-FR")}
             </p>
           </div>
@@ -147,7 +150,7 @@ export default async function Offre({
         {infos.map(([label, value]) => (
           <div
             key={label}
-            className="min-w-0 rounded-lg border border-slate-300 bg-white p-4 shadow-sm"
+            className="min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm"
           >
             <dt className="data-label">{label}</dt>
             <dd className="data-value">{value || "—"}</dd>
@@ -161,14 +164,14 @@ export default async function Offre({
           {!o.description && (
             <Link
               href={`/offres/${id}?modifier=1`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200"
             >
               <Icon icon={faPlus} />
               Ajouter une description
             </Link>
           )}
         </div>
-        <p className="whitespace-pre-line text-sm leading-7 text-slate-600">
+        <p className="whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
           {o.description ||
             "Aucune description pour le moment. Ajoutez le texte de l’annonce pour obtenir une analyse IA pertinente."}
         </p>
@@ -177,7 +180,9 @@ export default async function Offre({
       {o.notes && (
         <section className="card">
           <h2 className="mb-2">Notes personnelles</h2>
-          <p className="whitespace-pre-line text-sm leading-6 text-slate-600">{o.notes}</p>
+          <p className="whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {o.notes}
+          </p>
         </section>
       )}
 
@@ -187,7 +192,7 @@ export default async function Offre({
             <p className="eyebrow">Local AI · {localAiModel}</p>
             <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
             {a && (
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}
               </p>
             )}
@@ -196,7 +201,7 @@ export default async function Offre({
             </p>
           </div>
           {a && (
-            <span className="badge bg-emerald-100 text-emerald-950 ring-emerald-300">
+            <span className="badge bg-green-100 dark:bg-green-950 text-green-950 dark:text-green-100">
               Analyse disponible
             </span>
           )}
@@ -205,44 +210,43 @@ export default async function Offre({
         {a ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-indigo-200 bg-indigo-100 p-5">
-                <p className="text-sm font-medium text-indigo-800">Adéquation actuelle</p>
-                <p className="mt-2 text-4xl font-bold tracking-tight text-indigo-950">
-                  {a.score}
-                  <span className="ml-1 text-base font-semibold text-indigo-600">/100</span>
-                </p>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-100 p-5">
-                <p className="text-sm font-medium text-emerald-800">Après amélioration du CV</p>
-                <p className="mt-2 text-4xl font-bold tracking-tight text-emerald-950">
-                  {a.scoreApres}
-                  <span className="ml-1 text-base font-semibold text-emerald-600">/100</span>
-                </p>
-              </div>
+              <ScorePanel label="Adéquation actuelle" score={a.score} />
+              <ScorePanel label="Après amélioration du CV" score={a.scoreApres} />
             </div>
-            <p className="text-sm leading-6 text-slate-700">{a.justification}</p>
+            <p className="text-sm leading-6 text-slate-700 dark:text-slate-200">
+              {a.justification}
+            </p>
 
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5">
-              <h3 className="font-semibold text-indigo-950">Pistes d’amélioration du CV</h3>
+            <div className="rounded-2xl border border-indigo-100 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950 p-5">
+              <h3 className="font-semibold text-indigo-950 dark:text-indigo-100">
+                Pistes d’amélioration du CV
+              </h3>
               {a.modificationsCV.length ? (
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   {a.modificationsCV.map((m, i) => (
-                    <article key={i} className="rounded-xl border border-indigo-100 bg-white p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                    <article
+                      key={i}
+                      className="rounded-xl border border-indigo-100 dark:border-indigo-800 bg-white dark:bg-slate-900 p-4"
+                    >
+                      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
                         {i + 1}. {m.section}
                       </p>
                       {m.avant && (
-                        <p className="mt-3 text-sm text-slate-500 line-through">{m.avant}</p>
+                        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 line-through">
+                          {m.avant}
+                        </p>
                       )}
-                      <p className="mt-2 text-sm font-medium leading-6 text-emerald-800">
+                      <p className="mt-2 text-sm font-medium leading-6 text-green-800 dark:text-green-200">
                         {m.apres}
                       </p>
-                      <p className="mt-2 text-xs leading-5 text-slate-500">{m.raison}</p>
+                      <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                        {m.raison}
+                      </p>
                     </article>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                   Aucune modification de CV détaillée n’est disponible pour cette analyse.
                 </p>
               )}
@@ -256,24 +260,24 @@ export default async function Offre({
             </div>
           </>
         ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-5">
             {o.analysis && (
-              <p className="mb-3 text-sm font-medium text-amber-800">
+              <p className="mb-3 text-sm font-medium text-amber-800 dark:text-amber-200">
                 L’analyse enregistrée n’est pas lisible. Relancez-la pour obtenir un nouveau
                 résultat.
               </p>
             )}
             {!o.description && (
-              <p className="mb-3 text-sm text-slate-600">
+              <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
                 Ajoutez la description complète de l’offre pour lancer l’analyse.
               </p>
             )}
             {!masterCv && (
-              <p className="mb-3 text-sm text-slate-600">
+              <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
                 Importez d’abord votre CV maître dans{" "}
                 <Link
                   href="/cv"
-                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"
+                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 underline"
                 >
                   Mes CV
                   <Icon icon={faArrowRight} className="text-xs" />
@@ -296,7 +300,7 @@ export default async function Offre({
               {(!o.description || !masterCv) && (
                 <Link
                   href={!o.description ? `/offres/${id}?modifier=1` : "/cv"}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200"
                 >
                   {!o.description ? "Compléter l’offre" : "Importer mon CV"}
                   <Icon icon={faArrowRight} />
@@ -307,7 +311,10 @@ export default async function Offre({
         )}
 
         {a && (
-          <form action={runAnalysis} className="border-t border-slate-100 pt-5">
+          <form
+            action={runAnalysis}
+            className="border-t border-slate-100 dark:border-slate-700 pt-5"
+          >
             <input type="hidden" name="id" value={o.id} />
             <SubmitButton
               icon={faRotate}
@@ -317,7 +324,7 @@ export default async function Offre({
               Actualiser l’analyse
             </SubmitButton>
             {!canAnalyse && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
                 Une description et un CV maître sont nécessaires pour actualiser.
               </p>
             )}
@@ -330,20 +337,22 @@ export default async function Offre({
           Historique des changements de statut
           <Icon
             icon={faChevronDown}
-            className="text-indigo-700 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            className="text-indigo-700 dark:text-indigo-300 transition-transform group-open:rotate-180 motion-reduce:transition-none"
           />
         </summary>
         {o.history.length ? (
-          <ol className="mt-4 space-y-3 border-l border-slate-200 pl-5">
+          <ol className="mt-4 space-y-3 border-l border-slate-200 dark:border-slate-700 pl-5">
             {o.history.map((h) => (
-              <li key={h.id} className="relative text-sm text-slate-600">
+              <li key={h.id} className="relative text-sm text-slate-600 dark:text-slate-300">
                 <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-indigo-400" />
                 {h.at.toLocaleDateString("fr-FR")} · {h.status}
               </li>
             ))}
           </ol>
         ) : (
-          <p className="mt-3 text-sm text-slate-500">Aucun changement de statut enregistré.</p>
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            Aucun changement de statut enregistré.
+          </p>
         )}
       </details>
     </div>

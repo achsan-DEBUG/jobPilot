@@ -1,5 +1,11 @@
 # Guide utilisateur
 
+## Choisir l’apparence
+
+Utilisez les icônes près du logo JobPilot pour choisir le thème clair, automatique ou sombre. Le
+mode automatique suit les réglages du système. Votre choix est mémorisé dans le navigateur lorsqu’il
+autorise ce stockage.
+
 ## Ajouter et suivre une offre
 
 Dans **Offres et candidatures**, choisissez **Ajouter une offre**, renseignez au minimum l'intitulé
