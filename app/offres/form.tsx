@@ -1,4 +1,4 @@
-import type { JobOffer } from "@prisma/client";
+import type { JobOffer } from "@/generated/prisma/client";
 import { FIELDS, STATUSES } from "@/lib/db";
 import { save } from "../actions";
 import { SubmitButton } from "../submit-button";
