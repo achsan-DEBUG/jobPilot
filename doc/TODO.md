@@ -12,15 +12,15 @@ Standardize CSS and visual styles across the application.
 
 Remove emojis from web pages and use Font Awesome for icons throughout the application.
 
-## 4. Implement a dark theme
+## 4. Implement a dark theme (done)
 
 Add a consistent dark theme throughout the application.
 
-## 5. Add a theme selector
+## 5. Add a theme selector (done)
 
 Let users select dark, light, or automatic theme mode.
 
-## 6. Keep the sidebar stationary
+## 6. Keep the sidebar stationary (done)
 
 Keep the left navigation sidebar visible while the page content scrolls.
 
