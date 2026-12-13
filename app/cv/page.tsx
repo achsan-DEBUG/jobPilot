@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { importMaster } from "./actions";
 import { SubmitButton } from "../submit-button";
+import { Icon, faArrowRight, faCircleCheck, faCircleExclamation, faUpload } from "../fa-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +29,9 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
       <section className="card flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-4">
           <span
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${master ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
-            aria-hidden="true"
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg ${master ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
           >
-            {master ? "✓" : "!"}
+            <Icon icon={master ? faCircleCheck : faCircleExclamation} />
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900">
@@ -50,7 +50,9 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
               Fichier LaTeX · 500 Ko maximum
               <input type="file" name="file" accept=".tex" required className="mt-2" />
             </label>
-            <SubmitButton pendingText="Importation…">Importer mon CV maître</SubmitButton>
+            <SubmitButton icon={faUpload} pendingText="Importation…">
+              Importer mon CV maître
+            </SubmitButton>
           </form>
         )}
       </section>
@@ -89,7 +91,10 @@ export default async function CV({ searchParams }: { searchParams: Promise<{ err
                     ? `Version liée à ${v.offer.title} · ${v.offer.company}`
                     : "Version générale"}
                 </p>
-                <p className="mt-4 text-sm font-semibold text-indigo-700">Ouvrir la version →</p>
+                <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700">
+                  Ouvrir la version
+                  <Icon icon={faArrowRight} />
+                </p>
               </Link>
             ))}
           </div>

@@ -1,6 +1,16 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
 import { StatusBadge } from "./status-badge";
+import {
+  Icon,
+  faArrowRight,
+  faBriefcase,
+  faChartLine,
+  faChevronRight,
+  faComments,
+  faPaperPlane,
+  faPlus,
+} from "./fa-icons";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const all = await db.jobOffer.findMany({
@@ -20,6 +30,7 @@ export default async function Dashboard() {
       note: "dans votre espace",
       href: "/offres",
       color: "bg-indigo-100 text-indigo-700",
+      icon: faBriefcase,
     },
     {
       label: "Candidatures envoyées",
@@ -27,6 +38,7 @@ export default async function Dashboard() {
       note: "en attente de réponse",
       href: "/offres?statut=Candidature%20envoy%C3%A9e",
       color: "bg-sky-100 text-sky-700",
+      icon: faPaperPlane,
     },
     {
       label: "Entretiens",
@@ -34,6 +46,7 @@ export default async function Dashboard() {
       note: "étape franchie",
       href: "/offres?statut=Entretien",
       color: "bg-violet-100 text-violet-700",
+      icon: faComments,
     },
     {
       label: "Taux de réponse",
@@ -41,6 +54,7 @@ export default async function Dashboard() {
       note: `${answered} réponse${answered > 1 ? "s" : ""} reçue${answered > 1 ? "s" : ""}`,
       href: "/offres",
       color: "bg-emerald-100 text-emerald-700",
+      icon: faChartLine,
     },
   ];
   const pipeline = STATUSES.filter((s) =>
@@ -58,7 +72,8 @@ export default async function Dashboard() {
           </p>
         </div>
         <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary">
-          + Ajouter une offre
+          <Icon icon={faPlus} />
+          Ajouter une offre
         </Link>
       </header>
 
@@ -71,13 +86,18 @@ export default async function Dashboard() {
                 <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">
                   {stat.value}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">{stat.note}</p>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  {stat.note}
+                  <Icon
+                    icon={faChevronRight}
+                    className="text-[0.625rem] text-slate-400 group-hover:text-indigo-600"
+                  />
+                </p>
               </div>
               <span
-                className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold ${stat.color}`}
-                aria-hidden="true"
+                className={`flex h-10 w-10 items-center justify-center rounded-xl text-base ${stat.color}`}
               >
-                ↗
+                <Icon icon={stat.icon} />
               </span>
             </div>
           </Link>
@@ -95,6 +115,7 @@ export default async function Dashboard() {
             </p>
           </div>
           <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary shrink-0">
+            <Icon icon={faPlus} />
             Ajouter ma première offre
           </Link>
         </section>
@@ -108,9 +129,10 @@ export default async function Dashboard() {
               </div>
               <Link
                 href="/offres"
-                className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
               >
-                Tout voir →
+                Tout voir
+                <Icon icon={faArrowRight} />
               </Link>
             </div>
             <div className="space-y-5">
@@ -127,7 +149,13 @@ export default async function Dashboard() {
                       <span className="font-medium text-slate-700 group-hover:text-indigo-700">
                         {status}
                       </span>
-                      <span className="tabular-nums text-slate-500">{count}</span>
+                      <span className="inline-flex items-center gap-2 tabular-nums text-slate-500">
+                        {count}
+                        <Icon
+                          icon={faChevronRight}
+                          className="text-xs text-slate-400 group-hover:text-indigo-600"
+                        />
+                      </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                       <div
@@ -157,13 +185,19 @@ export default async function Dashboard() {
                   <Link
                     key={o.id}
                     href={`/offres/${o.id}`}
-                    className="card-hover block rounded-lg border border-slate-300 p-3"
+                    className="card-hover group flex items-center justify-between gap-3 rounded-lg border border-slate-300 p-3"
                   >
-                    <p className="break-words font-semibold text-slate-900">{o.title}</p>
-                    <p className="mt-1 break-words text-sm text-slate-600">{o.company}</p>
-                    <div className="mt-3">
-                      <StatusBadge status={o.status} />
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-slate-900">{o.title}</p>
+                      <p className="mt-1 break-words text-sm text-slate-600">{o.company}</p>
+                      <div className="mt-3">
+                        <StatusBadge status={o.status} />
+                      </div>
                     </div>
+                    <Icon
+                      icon={faChevronRight}
+                      className="shrink-0 text-xs text-slate-400 group-hover:text-indigo-600"
+                    />
                   </Link>
                 ))}
               </div>
@@ -188,9 +222,10 @@ export default async function Dashboard() {
             </div>
             <Link
               href="/offres"
-              className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
             >
-              Voir toutes →
+              Voir toutes
+              <Icon icon={faArrowRight} />
             </Link>
           </div>
           <div className="divide-y divide-slate-100">
@@ -198,7 +233,7 @@ export default async function Dashboard() {
               <Link
                 key={o.id}
                 href={`/offres/${o.id}`}
-                className="flex flex-col gap-2 py-4 transition-colors hover:bg-slate-50 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between sm:px-2"
+                className="group flex flex-col gap-2 py-4 transition-colors hover:bg-slate-50 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between sm:px-2"
               >
                 <div className="min-w-0">
                   <p className="break-words font-semibold text-slate-900">{o.title}</p>
@@ -217,6 +252,10 @@ export default async function Dashboard() {
                       {o.score}/100
                     </span>
                   )}
+                  <Icon
+                    icon={faChevronRight}
+                    className="hidden text-xs text-slate-400 group-hover:text-indigo-600 sm:inline"
+                  />
                 </div>
               </Link>
             ))}

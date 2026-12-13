@@ -8,7 +8,7 @@ Clean up CSS and extract reusable classes from component markup.
 
 Standardize CSS and visual styles across the application.
 
-## 3. Introduce Font Awesome icons
+## 3. Introduce Font Awesome icons (done)
 
 Remove emojis from web pages and use Font Awesome for icons throughout the application.
 

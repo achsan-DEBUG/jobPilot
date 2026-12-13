@@ -2,6 +2,15 @@ import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
 import { OfferForm } from "./form";
 import { StatusBadge } from "../status-badge";
+import {
+  Icon,
+  faBriefcase,
+  faChevronDown,
+  faChevronRight,
+  faFilter,
+  faFilterCircleXmark,
+  faPlus,
+} from "../fa-icons";
 
 export default async function Offres({
   searchParams,
@@ -51,7 +60,10 @@ export default async function Offres({
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <StatusBadge status={o.status} />
-        <span className="text-xs text-slate-400">{o.createdAt.toLocaleDateString("fr-FR")}</span>
+        <span className="inline-flex items-center gap-2 text-xs text-slate-400">
+          {o.createdAt.toLocaleDateString("fr-FR")}
+          <Icon icon={faChevronRight} className="group-hover:text-indigo-600" />
+        </span>
       </div>
     </Link>
   );
@@ -68,7 +80,8 @@ export default async function Offres({
           </p>
         </div>
         <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary">
-          + Ajouter une offre
+          <Icon icon={faPlus} />
+          Ajouter une offre
         </Link>
       </header>
 
@@ -110,17 +123,17 @@ export default async function Offres({
             <option value="kanban">Kanban</option>
           </select>
         </label>
-        <button className="button-primary w-full sm:col-span-2 xl:col-span-1">Appliquer</button>
+        <button className="button-primary w-full sm:col-span-2 xl:col-span-1">
+          <Icon icon={faFilter} />
+          Appliquer
+        </button>
       </form>
 
       {!offers.length ? (
         <section className="card">
           <div className="mx-auto max-w-xl py-5 text-center">
-            <span
-              className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-xl font-bold text-indigo-600"
-              aria-hidden="true"
-            >
-              +
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-xl text-indigo-600">
+              <Icon icon={faBriefcase} />
             </span>
             <h2 className="mt-4 text-xl">
               {q || statut ? "Aucun résultat" : "Votre première offre commence ici"}
@@ -133,12 +146,14 @@ export default async function Offres({
             {q || statut ? (
               <Link
                 href="/offres"
-                className="mt-5 inline-flex font-semibold text-indigo-700 hover:text-indigo-900"
+                className="mt-5 inline-flex items-center gap-2 font-semibold text-indigo-700 hover:text-indigo-900"
               >
+                <Icon icon={faFilterCircleXmark} />
                 Effacer les filtres
               </Link>
             ) : (
               <Link href="/offres?ajouter=1#nouvelle-offre" className="button-primary mt-5">
+                <Icon icon={faPlus} />
                 Ajouter une offre
               </Link>
             )}
@@ -194,11 +209,11 @@ export default async function Offres({
               Enregistrez les informations de l’annonce et complétez-les plus tard.
             </span>
           </span>
-          <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-lg font-semibold text-indigo-800 transition-transform group-open:rotate-45 motion-reduce:transition-none"
-            aria-hidden="true"
-          >
-            +
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-800">
+            <Icon
+              icon={faChevronDown}
+              className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
           </span>
         </summary>
         <div className="mt-6 border-t border-slate-100 pt-6">

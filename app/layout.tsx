@@ -1,5 +1,11 @@
+import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
 import Link from "next/link";
+import { config } from "@fortawesome/fontawesome-svg-core";
+import { Icon, faBriefcase, faFileLines, faHouse } from "./fa-icons";
+
+// Styles are imported above; prevent Font Awesome from injecting them again at runtime.
+config.autoAddCss = false;
 
 export const metadata = {
   title: "JobPilot",
@@ -7,9 +13,9 @@ export const metadata = {
 };
 
 const navigation = [
-  { href: "/", label: "Tableau de bord", icon: "⌂" },
-  { href: "/offres", label: "Offres et candidatures", icon: "▤" },
-  { href: "/cv", label: "Mes CV", icon: "▧" },
+  { href: "/", label: "Tableau de bord", shortLabel: "Accueil", icon: faHouse },
+  { href: "/offres", label: "Offres et candidatures", shortLabel: "Offres", icon: faBriefcase },
+  { href: "/cv", label: "Mes CV", shortLabel: "Mes CV", icon: faFileLines },
 ];
 
 function Brand() {
@@ -45,9 +51,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-base text-slate-500 group-hover:bg-white group-hover:text-indigo-600"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-500 group-hover:bg-white group-hover:text-indigo-600"
                   >
-                    {icon}
+                    <Icon icon={icon} />
                   </span>
                   {label}
                 </Link>
@@ -68,17 +74,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   aria-label="Navigation principale"
                   className="flex flex-wrap items-center gap-1 border-t border-slate-200 pt-2"
                 >
-                  {navigation.map(({ href, label }) => (
+                  {navigation.map(({ href, shortLabel, icon }) => (
                     <Link
                       key={href}
                       href={href}
-                      className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-100 hover:text-indigo-900 sm:text-sm"
+                      className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-100 hover:text-indigo-900 sm:text-sm"
                     >
-                      {label === "Tableau de bord"
-                        ? "Accueil"
-                        : label === "Offres et candidatures"
-                          ? "Offres"
-                          : label}
+                      <Icon icon={icon} className="text-slate-500" />
+                      {shortLabel}
                     </Link>
                   ))}
                 </nav>

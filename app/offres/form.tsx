@@ -2,6 +2,7 @@ import type { JobOffer } from "@/generated/prisma/client";
 import { FIELDS, STATUSES } from "@/lib/db";
 import { save } from "../actions";
 import { SubmitButton } from "../submit-button";
+import { faFloppyDisk, faPlus } from "../fa-icons";
 
 export function OfferForm({ o }: { o?: JobOffer }) {
   return (
@@ -70,7 +71,10 @@ export function OfferForm({ o }: { o?: JobOffer }) {
         />
       </label>
       <div className="md:col-span-2">
-        <SubmitButton pendingText={o ? "Enregistrement…" : "Création…"}>
+        <SubmitButton
+          icon={o ? faFloppyDisk : faPlus}
+          pendingText={o ? "Enregistrement…" : "Création…"}
+        >
           {o ? "Enregistrer les modifications" : "Ajouter l’offre"}
         </SubmitButton>
       </div>
