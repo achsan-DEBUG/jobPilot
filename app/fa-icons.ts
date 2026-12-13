@@ -13,6 +13,7 @@ export {
   faCircleExclamation,
   faCodeCompare,
   faComments,
+  faCopy,
   faDesktop,
   faDownload,
   faFileLines,
