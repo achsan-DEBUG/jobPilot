@@ -37,6 +37,67 @@
     @apply resize-y leading-6;
   }
 
+  /* Chevron and check paths from Font Awesome Free (icons CC BY 4.0, https://fontawesome.com). */
+  select {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath fill='%2364748b' d='M201.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 338.7 54.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+    --select-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M434.8 70.1c14.3 10.4 17.5 30.4 7.1 44.7l-256 352c-5.5 7.6-14 12.3-23.4 13.1s-18.5-2.7-25.1-9.3l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l101.5 101.5 234-321.7c10.4-14.3 30.4-17.5 44.7-7.1z'/%3E%3C/svg%3E");
+    @apply cursor-pointer appearance-none pr-9 font-normal;
+    background-image: var(--select-chevron);
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 0.75rem;
+  }
+
+  /* Customizable select: style the picker consistently where supported, keep the native fallback above. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      @apply flex items-center justify-between gap-2 pr-3;
+      background-image: none;
+    }
+
+    select::picker-icon {
+      content: "";
+      @apply size-3 shrink-0 bg-slate-500 transition-transform motion-reduce:transition-none;
+      mask: var(--select-chevron) center / contain no-repeat;
+    }
+
+    select:open::picker-icon {
+      @apply rotate-180;
+    }
+
+    ::picker(select) {
+      @apply mt-1 rounded-lg border border-slate-300 bg-white p-1 shadow-lg;
+    }
+
+    option {
+      @apply cursor-pointer gap-2 rounded-md px-3 py-2 text-sm text-slate-800;
+    }
+
+    option:hover,
+    option:focus-visible {
+      @apply bg-indigo-50 text-indigo-900 outline-none;
+    }
+
+    option:checked {
+      @apply font-semibold text-indigo-800;
+    }
+
+    option::checkmark {
+      content: "";
+      @apply size-3 bg-current;
+      mask: var(--select-check) center / contain no-repeat;
+    }
+
+    option:disabled {
+      @apply cursor-default bg-transparent text-slate-400;
+    }
+  }
+
   ::selection {
     @apply bg-indigo-100 text-indigo-950;
   }

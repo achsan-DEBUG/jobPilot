@@ -1,0 +1,31 @@
+// Single source for application icons: every UI icon comes from Font Awesome Free (local npm package).
+export { FontAwesomeIcon as Icon } from "@fortawesome/react-fontawesome";
+export type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+export {
+  faArrowLeft,
+  faArrowRight,
+  faArrowUpRightFromSquare,
+  faBriefcase,
+  faChartLine,
+  faChevronDown,
+  faChevronRight,
+  faCircleCheck,
+  faCircleExclamation,
+  faCodeCompare,
+  faComments,
+  faDownload,
+  faFileLines,
+  faFilter,
+  faFilterCircleXmark,
+  faFloppyDisk,
+  faHouse,
+  faPaperPlane,
+  faPen,
+  faPlus,
+  faRotate,
+  faSpinner,
+  faTrashCan,
+  faUpload,
+  faWandMagicSparkles,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";

@@ -8,6 +8,19 @@ import { remove, runAnalysis } from "../../actions";
 import { OfferForm } from "../form";
 import { SubmitButton } from "../../submit-button";
 import { StatusBadge } from "../../status-badge";
+import {
+  Icon,
+  faArrowLeft,
+  faArrowRight,
+  faArrowUpRightFromSquare,
+  faChevronDown,
+  faPen,
+  faPlus,
+  faRotate,
+  faTrashCan,
+  faWandMagicSparkles,
+  faXmark,
+} from "../../fa-icons";
 
 export default async function Offre({
   params,
@@ -39,8 +52,12 @@ export default async function Offre({
   if (modifier || (erreur && !o.description))
     return (
       <div className="mx-auto max-w-4xl space-y-4">
-        <Link href={`/offres/${id}`} className="text-sm text-indigo-700">
-          ← Annuler
+        <Link
+          href={`/offres/${id}`}
+          className="inline-flex items-center gap-2 text-sm text-indigo-700"
+        >
+          <Icon icon={faXmark} />
+          Annuler
         </Link>
         <h1>Modifier l’offre</h1>
         {erreur && <p className="err">{erreur}</p>}
@@ -50,7 +67,10 @@ export default async function Offre({
           <label>
             <input type="checkbox" required /> Confirmer la suppression
           </label>
-          <button className="button-danger">Supprimer</button>
+          <button className="button-danger">
+            <Icon icon={faTrashCan} />
+            Supprimer
+          </button>
         </form>
       </div>
     );
@@ -79,10 +99,15 @@ export default async function Offre({
   return (
     <div className="mx-auto max-w-5xl space-y-7 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/offres" className="text-sm font-medium text-slate-600 hover:text-indigo-700">
-          ← Toutes les offres
+        <Link
+          href="/offres"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-700"
+        >
+          <Icon icon={faArrowLeft} />
+          Toutes les offres
         </Link>
         <Link href={`/offres/${id}?modifier=1`} className="button-secondary">
+          <Icon icon={faPen} />
           Modifier l’offre
         </Link>
       </div>
@@ -110,7 +135,9 @@ export default async function Offre({
               rel="noopener noreferrer"
               className="button-secondary shrink-0"
             >
-              Voir l’annonce ↗
+              <Icon icon={faArrowUpRightFromSquare} />
+              Voir l’annonce
+              <span className="sr-only">(nouvel onglet)</span>
             </a>
           )}
         </div>
@@ -134,8 +161,9 @@ export default async function Offre({
           {!o.description && (
             <Link
               href={`/offres/${id}?modifier=1`}
-              className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
             >
+              <Icon icon={faPlus} />
               Ajouter une description
             </Link>
           )}
@@ -243,8 +271,12 @@ export default async function Offre({
             {!masterCv && (
               <p className="mb-3 text-sm text-slate-600">
                 Importez d’abord votre CV maître dans{" "}
-                <Link href="/cv" className="font-semibold text-indigo-700 underline">
+                <Link
+                  href="/cv"
+                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline"
+                >
                   Mes CV
+                  <Icon icon={faArrowRight} className="text-xs" />
                 </Link>
                 .
               </p>
@@ -254,15 +286,20 @@ export default async function Offre({
               className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
             >
               <input type="hidden" name="id" value={o.id} />
-              <SubmitButton pendingText="Analyse en cours…" disabled={!canAnalyse}>
+              <SubmitButton
+                icon={faWandMagicSparkles}
+                pendingText="Analyse en cours…"
+                disabled={!canAnalyse}
+              >
                 Analyser avec Local AI
               </SubmitButton>
               {(!o.description || !masterCv) && (
                 <Link
                   href={!o.description ? `/offres/${id}?modifier=1` : "/cv"}
-                  className="text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
                 >
-                  {!o.description ? "Compléter l’offre" : "Importer mon CV"} →
+                  {!o.description ? "Compléter l’offre" : "Importer mon CV"}
+                  <Icon icon={faArrowRight} />
                 </Link>
               )}
             </form>
@@ -272,7 +309,11 @@ export default async function Offre({
         {a && (
           <form action={runAnalysis} className="border-t border-slate-100 pt-5">
             <input type="hidden" name="id" value={o.id} />
-            <SubmitButton pendingText="Mise à jour de l’analyse…" disabled={!canAnalyse}>
+            <SubmitButton
+              icon={faRotate}
+              pendingText="Mise à jour de l’analyse…"
+              disabled={!canAnalyse}
+            >
               Actualiser l’analyse
             </SubmitButton>
             {!canAnalyse && (
@@ -287,10 +328,10 @@ export default async function Offre({
       <details className="card group">
         <summary className="disclosure-summary">
           Historique des changements de statut
-          <span className="text-xl text-indigo-700" aria-hidden="true">
-            <span className="group-open:hidden">+</span>
-            <span className="hidden group-open:inline">−</span>
-          </span>
+          <Icon
+            icon={faChevronDown}
+            className="text-indigo-700 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          />
         </summary>
         {o.history.length ? (
           <ol className="mt-4 space-y-3 border-l border-slate-200 pl-5">

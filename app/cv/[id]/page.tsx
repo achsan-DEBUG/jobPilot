@@ -3,6 +3,15 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { newVersion, removeVersion } from "../actions";
 import { SubmitButton } from "../../submit-button";
+import {
+  Icon,
+  faArrowLeft,
+  faArrowRight,
+  faCodeCompare,
+  faDownload,
+  faFloppyDisk,
+  faTrashCan,
+} from "../../fa-icons";
 
 function diff(a: string[], b: string[]) {
   const t = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
@@ -40,8 +49,12 @@ export default async function Version({
   const relatedOffer = offers.find((o) => o.id === v.offerId);
   return (
     <div className="mx-auto max-w-5xl space-y-7">
-      <Link href="/cv" className="text-sm font-medium text-slate-500 hover:text-indigo-700">
-        ← Mes CV
+      <Link
+        href="/cv"
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-700"
+      >
+        <Icon icon={faArrowLeft} />
+        Mes CV
       </Link>
       <header className="card flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0">
@@ -64,7 +77,8 @@ export default async function Version({
           </p>
         </div>
         <a href={`/cv/${v.id}/tex`} className="button-secondary shrink-0">
-          Télécharger le .tex ↓
+          <Icon icon={faDownload} />
+          Télécharger le .tex
         </a>
       </header>
 
@@ -87,7 +101,10 @@ export default async function Version({
                   </option>
                 ))}
             </select>
-            <button className="button-primary shrink-0">Comparer</button>
+            <button className="button-primary shrink-0">
+              <Icon icon={faCodeCompare} />
+              Comparer
+            </button>
           </form>
         </section>
       )}
@@ -97,8 +114,11 @@ export default async function Version({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2>Différence entre les versions</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {ref.name} → {v.name}
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                {ref.name}
+                <Icon icon={faArrowRight} />
+                <span className="sr-only">vers</span>
+                {v.name}
               </p>
             </div>
             <div className="flex gap-3 text-xs font-medium">
@@ -157,7 +177,9 @@ export default async function Version({
             className="mt-1.5 font-mono text-xs"
           />
         </label>
-        <SubmitButton pendingText="Enregistrement…">Enregistrer une nouvelle version</SubmitButton>
+        <SubmitButton icon={faFloppyDisk} pendingText="Enregistrement…">
+          Enregistrer une nouvelle version
+        </SubmitButton>
       </form>
 
       {!v.isMaster && (
@@ -173,7 +195,10 @@ export default async function Version({
           <label className="flex items-center gap-2 text-sm text-rose-900">
             <input type="checkbox" required /> Confirmer
           </label>
-          <button className="button-danger">Supprimer</button>
+          <button className="button-danger">
+            <Icon icon={faTrashCan} />
+            Supprimer
+          </button>
         </form>
       )}
     </div>

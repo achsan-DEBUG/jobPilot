@@ -10,6 +10,14 @@
 Les données persistantes de l'application sont dans `prisma/jobpilot.db`. Le client Prisma est
 généré dans `generated/prisma/`. Voir [l'installation](setup.md) pour préparer l'environnement.
 
+## Icônes
+
+Les icônes de l'application proviennent uniquement de Font Awesome Free, installé comme dépendance
+npm locale (aucun CDN). Importez `Icon` et les définitions d'icônes depuis `app/fa-icons.ts` ;
+ajoutez-y toute nouvelle icône. Les boutons de formulaire passent leur icône à `SubmitButton` via la
+propriété `icon`. Le chevron des listes déroulantes est défini dans `app/globals.css` à partir du
+tracé SVG Font Awesome. Le favicon est `app/icon.svg`.
+
 ## Vérifications
 
 ```powershell
