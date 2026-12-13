@@ -9,6 +9,7 @@ export default defineConfig([
   globalIgnores([
     "node_modules/",
     ".next/",
+    "generated/",
     "data/",
     "extension/offers/offres.json",
     "package-lock.json",
