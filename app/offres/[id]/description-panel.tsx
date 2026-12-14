@@ -5,9 +5,17 @@ import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { z } from "zod";
-import { handleDraftNavigation } from "@/lib/draft-navigation";
-import { Icon, faCode, faCopy, faEye, faSpinner, faWandMagicSparkles } from "../../fa-icons";
+import {
+  Icon,
+  faCode,
+  faCopy,
+  faEye,
+  faFloppyDisk,
+  faSpinner,
+  faWandMagicSparkles,
+} from "../../fa-icons";
 import { saveDescription } from "../../actions";
+import { useOfferDraft } from "./draft-guard";
 
 export function DescriptionPanel({ id, description }: { id: number; description: string }) {
   const router = useRouter();
@@ -19,13 +27,11 @@ export function DescriptionPanel({ id, description }: { id: number; description:
   const [busy, setBusy] = useState<"format" | "save" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const container = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
-  const guardActive = useRef(false);
-  const guardNeeded = useRef(false);
   const requestId = useRef(0);
   const alive = useRef(true);
   const dirty = draft !== saved || proposal !== null;
+  useOfferDraft("description", dirty || busy !== null);
 
   useEffect(() => {
     alive.current = true;
@@ -33,113 +39,6 @@ export function DescriptionPanel({ id, description }: { id: number; description:
       alive.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!dirty && !busy) return;
-    guardNeeded.current = true;
-    let leaving = false;
-    const warning = "Des modifications ne sont pas enregistrées. Voulez-vous quitter cette page ?";
-    const unload = (event: BeforeUnloadEvent) => {
-      if (!leaving) {
-        event.preventDefault();
-      }
-    };
-    const click = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const link = target.closest("a");
-      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
-      const url = new URL(link.href, location.href);
-      if (
-        url.href === location.href ||
-        (url.pathname === location.pathname && url.search === location.search && url.hash)
-      )
-        return;
-      if (!confirm(warning)) {
-        event.preventDefault();
-        event.stopPropagation();
-      } else {
-        leaving = true;
-        requestId.current++;
-        if (history.state?.jobpilotDraftGuard) {
-          event.preventDefault();
-          event.stopPropagation();
-          addEventListener(
-            "popstate",
-            (popEvent) => {
-              popEvent.stopImmediatePropagation();
-              if (url.origin === location.origin)
-                router.push(`${url.pathname}${url.search}${url.hash}`);
-              else location.assign(url.href);
-            },
-            { capture: true, once: true },
-          );
-          history.back();
-        }
-      }
-    };
-    const submit = (event: SubmitEvent) => {
-      if (container.current?.contains(event.target as Node)) return;
-      if (!confirm(warning)) {
-        event.preventDefault();
-        event.stopPropagation();
-      } else {
-        leaving = true;
-        requestId.current++;
-        setBusy(null);
-      }
-    };
-    const guard = { ...history.state, jobpilotDraftGuard: true };
-    if (!guardActive.current) {
-      history.pushState(guard, "", location.href);
-      guardActive.current = true;
-    }
-    const pop = (event: PopStateEvent) => {
-      if (leaving) return;
-      handleDraftNavigation(
-        () => confirm(warning),
-        () => {
-          leaving = true;
-          requestId.current++;
-          history.back();
-        },
-        () => {
-          event.stopImmediatePropagation();
-          history.pushState(guard, "", location.href);
-        },
-      );
-    };
-    addEventListener("beforeunload", unload);
-    addEventListener("popstate", pop, true);
-    document.addEventListener("click", click, true);
-    document.addEventListener("submit", submit, true);
-    return () => {
-      guardNeeded.current = false;
-      removeEventListener("beforeunload", unload);
-      removeEventListener("popstate", pop, true);
-      document.removeEventListener("click", click, true);
-      document.removeEventListener("submit", submit, true);
-      setTimeout(() => {
-        if (!guardNeeded.current && !leaving && history.state?.jobpilotDraftGuard) {
-          guardActive.current = false;
-          addEventListener("popstate", (event) => event.stopImmediatePropagation(), {
-            capture: true,
-            once: true,
-          });
-          history.back();
-        }
-      }, 0);
-    };
-  }, [dirty, busy, router]);
 
   async function format() {
     const request = ++requestId.current;
@@ -220,7 +119,7 @@ export function DescriptionPanel({ id, description }: { id: number; description:
 
   const visible = proposal ?? draft;
   return (
-    <div ref={container} className="space-y-4">
+    <div className="space-y-4">
       <fieldset className="inline-flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
         <legend className="sr-only">Affichage de la description</legend>
         {(
@@ -321,6 +220,7 @@ export function DescriptionPanel({ id, description }: { id: number; description:
                 onClick={() => save(draft)}
                 disabled={busy !== null || draft === saved}
               >
+                <Icon icon={busy === "save" ? faSpinner : faFloppyDisk} aria-hidden="true" />
                 {busy === "save" ? "Enregistrement…" : "Enregistrer"}
               </button>
             )}
@@ -333,6 +233,7 @@ export function DescriptionPanel({ id, description }: { id: number; description:
               onClick={() => save(proposal)}
               disabled={busy !== null}
             >
+              <Icon icon={busy === "save" ? faSpinner : faFloppyDisk} aria-hidden="true" />
               {busy ? "Enregistrement…" : "Accepter et enregistrer"}
             </button>
             <button

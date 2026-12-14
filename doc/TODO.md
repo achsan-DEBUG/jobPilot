@@ -42,10 +42,21 @@ The description panel supports Markdown preview, editing, copying, and reviewed 
 
 ## 10. Generate an offer-specific CV
 
-After an offer is analyzed, let users select any of the four analysis blocks and optionally edit
-their content. Provide a button to send the selected sections and baseline CV to an LLM, generate an
-updated CV in LaTeX, and associate it with the offer.
+After an offer is analyzed, let users optionally edit the four analysis blocks content. Provide a
+button to send the selected sections and baseline CV to an LLM, generate an updated CV in LaTeX, and
+associate it with the offer.
 
 ## 11. Preview CVs
 
 Show a rendered preview of the LaTeX source wherever a master or offer-specific CV is displayed.
+
+## 12. Redesign the CV list display
+
+Redesign the CV list page to adopt the same layout and features as the offer page:
+
+- Add a panel for search criteria and display-mode selection ("cards" or "kanban").
+- Display the CVs as cards or in a kanban view.
+- Do not add an "Add CV" feature, as no corresponding action exists.
+
+Replace the "CV maître prêt" status bar with "CV maître absent". Show this status only when no
+master CV is found.

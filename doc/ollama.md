@@ -38,3 +38,8 @@ JobPilot contacte Ollama à `http://localhost:11434`. La variable `OLLAMA_BASE_U
 Si l'analyse échoue, vérifiez qu'Ollama est démarré, que `ollama list` affiche le modèle configuré
 et que le nom correspond à `OLLAMA_MODEL`. Les résultats IA sont à vérifier : une réponse invalide
 peut entraîner une analyse de remplacement avec un score par défaut.
+
+La génération d'un CV utilise une fenêtre de contexte de 16 384 tokens pour recevoir le CV maître,
+les suggestions et l'offre, puis produire le nouveau CV. Elle peut donc nécessiter davantage de
+mémoire que l'analyse ou la mise en forme d'une offre. Si les données dépassent cette fenêtre,
+réduisez la description ou les suggestions avant de réessayer.

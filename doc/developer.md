@@ -38,6 +38,11 @@ en son absence, comme les actions serveur Next.js ; l’URL interne de Next.js p
 d’hôte. Un reverse proxy doit définir `X-Forwarded-Host` avec l’hôte public et remplacer toute
 valeur fournie par le client.
 
+La génération de CV utilise une action serveur et le même serveur et modèle Ollama local. Les
+suggestions sont enregistrées dans le JSON d'analyse avec une vérification de concurrence ; le CV
+généré est enregistré comme version non maître liée à l'offre. Aucun prompt ni CV n'est journalisé
+par cette fonctionnalité.
+
 ## Journaux
 
 Configurez `LOG_LEVEL` dans `.env.local` : `ERROR`, `WARN`, `INFO`, `DEBUG` ou `TRACE`. La valeur

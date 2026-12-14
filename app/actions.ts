@@ -119,10 +119,12 @@ export async function runAnalysis(f: FormData) {
       `Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`,
       profile,
     );
-    await db.jobOffer.update({
-      where: { id },
+    const updated = await db.jobOffer.updateMany({
+      where: { id, analysis: o.analysis },
       data: { score: a.score, analysis: JSON.stringify(a) },
     });
+    if (!updated.count)
+      throw new Error("L’analyse a changé pendant son actualisation. Rechargez puis réessayez.");
   } catch (e) {
     error =
       e instanceof Error && e.name === "Error"

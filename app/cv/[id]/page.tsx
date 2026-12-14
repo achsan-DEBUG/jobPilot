@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { newVersion, removeVersion } from "../actions";
 import { SubmitButton } from "../../submit-button";
 import { PersistentDisclosure } from "../../persistent-disclosure";
+import { DeleteVersionButton } from "./delete-version-button";
 import {
   Icon,
   faArrowLeft,
@@ -11,7 +12,6 @@ import {
   faCodeCompare,
   faDownload,
   faFloppyDisk,
-  faTrashCan,
 } from "../../fa-icons";
 
 function diff(a: string[], b: string[]) {
@@ -185,32 +185,17 @@ export default async function Version({
             className="mt-1.5 font-mono text-xs"
           />
         </label>
-        <SubmitButton icon={faFloppyDisk} pendingText="Enregistrement…">
-          Enregistrer une nouvelle version
-        </SubmitButton>
+        <div className="flex flex-wrap gap-3">
+          <SubmitButton icon={faFloppyDisk} pendingText="Enregistrement…">
+            Enregistrer une nouvelle version
+          </SubmitButton>
+          {!v.isMaster && <DeleteVersionButton form="delete-cv-version" />}
+        </div>
       </form>
 
       {!v.isMaster && (
-        <form
-          action={removeVersion}
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-red-200 dark:border-red-800 bg-red-50/60 dark:bg-red-950 p-5 sm:flex-row sm:items-center"
-        >
-          <div>
-            <p className="text-sm font-semibold text-red-900 dark:text-red-100">
-              Supprimer cette version
-            </p>
-            <p className="mt-1 text-xs text-red-700 dark:text-red-300">
-              Cette action est définitive.
-            </p>
-          </div>
+        <form id="delete-cv-version" action={removeVersion} hidden>
           <input type="hidden" name="id" value={v.id} />
-          <label className="flex items-center gap-2 text-sm text-red-900 dark:text-red-100">
-            <input type="checkbox" required /> Confirmer
-          </label>
-          <button className="button-danger">
-            <Icon icon={faTrashCan} />
-            Supprimer
-          </button>
         </form>
       )}
     </div>

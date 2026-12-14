@@ -43,6 +43,10 @@ Dans **Mes CV**, importez un fichier LaTeX `.tex` non vide de 500 Ko maximum com
 page d'une version, modifiez le contenu pour enregistrer une nouvelle version, éventuellement liée à
 une offre. Vous pouvez comparer les versions et télécharger leur fichier `.tex`.
 
+Pour supprimer une version autre que le CV maître, cliquez sur **Supprimer**, à côté de
+**Enregistrer une nouvelle version**, puis confirmez dans la boîte de dialogue du navigateur. La
+suppression est définitive. Annuler la confirmation conserve la version et vos modifications.
+
 Le panneau **Comparer avec une autre version** est déplié par défaut. Les différences sont repliées
 par défaut, mais **Comparer** ouvre le résultat demandé, même si vous aviez mémorisé un état replié.
 Vous pouvez ensuite le replier à nouveau. Ouvrir directement une adresse de comparaison ouvre
@@ -57,3 +61,19 @@ les points forts, les lacunes et les suggestions, puis actualiser l'analyse.
 Le score et les suggestions sont indicatifs : vérifiez-les avant de modifier votre CV. Certaines
 coordonnées sont masquées avant l'envoi au modèle, mais cette opération ne garantit pas
 l'anonymisation complète du CV.
+
+Dans **Pistes d’amélioration du CV**, modifiez les suggestions, copiez-les individuellement et
+enregistrez-les ensemble avec **Enregistrer**. Une suggestion peut être vide. Si vous quittez la
+page avec des modifications non enregistrées, une confirmation vous est demandée. Actualiser
+l’analyse remplace les suggestions enregistrées après confirmation. L'enregistrement accepte au
+maximum 100 suggestions de 30 000 caractères chacune.
+
+Pour **Générer un CV**, importez un CV maître et enregistrez au moins une suggestion non vide.
+Enregistrez ou annulez d'abord les modifications en cours. Le CV maître complet, les suggestions non
+vides et la description enregistrée de l'offre sont envoyés à Ollama local ; la description ne sert
+que de contexte. Vérifiez les faits et le LaTeX généré avant utilisation : l'IA peut se tromper et
+la compilation n'est pas vérifiée automatiquement.
+
+Les versions générées apparaissent dans le panneau **CV** de l'offre et dans **Mes CV**. Ouvrez-les
+pour les consulter ou les télécharger. La suppression depuis l'offre nécessite une confirmation et
+supprime définitivement la version. Le CV maître n'est pas lié à une offre.
