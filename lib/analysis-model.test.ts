@@ -13,9 +13,12 @@ registerHooks({
   },
 });
 
-process.env.OLLAMA_MODEL = "configured-model:latest";
-const { analyseLocalAi } = await import(pathToFileURL(resolve("lib", "ollama.ts")).href);
+const { analyseLocalAi } = await import(
+  pathToFileURL(resolve("lib", "analyze-offer-ollama.ts")).href
+);
 const { Analysis } = await import(pathToFileURL(resolve("lib", "analysis.ts")).href);
+const { localAiModel } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
+const { logger } = await import(pathToFileURL(resolve("lib", "logger.ts")).href);
 
 const analysis = {
   resume: ["Résumé"],
@@ -35,7 +38,9 @@ test("saves the model reported by Ollama rather than one in the generated conten
     globalThis,
     "fetch",
     async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-      assert.equal(JSON.parse(String(init?.body)).model, "configured-model:latest");
+      const request = JSON.parse(String(init?.body));
+      assert.equal(request.model, localAiModel);
+      assert.equal(request.format, "json");
       return Response.json({
         model: "actual-model:123",
         message: { content: JSON.stringify({ ...analysis, model: 123 }) },
@@ -47,14 +52,14 @@ test("saves the model reported by Ollama rather than one in the generated conten
   assert.equal(Analysis.parse(JSON.parse(saved)).model, "actual-model:123");
 });
 
-test("uses the requested model when Ollama omits its model and for partial results", async (t) => {
+test("uses the requested model when Ollama omits its model", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: { content: '{"score": 42}' } }),
+    Response.json({ message: { content: JSON.stringify(analysis) } }),
   );
   const saved = JSON.stringify(await analyseLocalAi("offre", "CV"));
   const reloaded = Analysis.parse(JSON.parse(saved));
-  assert.equal(reloaded.model, "configured-model:latest");
-  assert.equal(reloaded.score, 42);
+  assert.equal(reloaded.model, localAiModel);
+  assert.equal(reloaded.score, 70);
 });
 
 test("loads analyses saved before model metadata existed", () => {
@@ -63,15 +68,21 @@ test("loads analyses saved before model metadata existed", () => {
   assert.equal(reloaded.score, 70);
 });
 
-test("preserves the original error when Ollama times out", async (t) => {
-  const abortError = new DOMException("Aborted", "AbortError");
-  t.mock.method(globalThis, "fetch", async () => {
-    throw abortError;
-  });
-
-  await assert.rejects(analyseLocalAi("offre", "CV"), (error: Error) => {
-    assert.match(error.message, /Timeout après 200s/);
-    assert.equal(error.cause, abortError);
-    return true;
-  });
+test("rejects partial and malformed analyses without fabricating a score or logging content", async (t) => {
+  const trace = t.mock.method(logger, "trace", () => undefined);
+  const warn = t.mock.method(logger, "warn", () => undefined);
+  const sensitive = "synthetic-private-marker";
+  const mocked = t.mock.method(globalThis, "fetch");
+  for (const content of ['{"score": 42}', sensitive, JSON.stringify({ ...analysis, score: -1 })]) {
+    mocked.mock.mockImplementation(async () => Response.json({ message: { content } }));
+    await assert.rejects(analyseLocalAi("offre", sensitive), /analyse valide/);
+  }
+  mocked.mock.mockImplementation(async () =>
+    Response.json({
+      message: { content: JSON.stringify({ ...analysis, justification: sensitive }) },
+    }),
+  );
+  assert.equal((await analyseLocalAi("offre", sensitive)).justification, sensitive);
+  assert.equal(trace.mock.callCount(), 0);
+  assert.equal(warn.mock.callCount(), 0);
 });

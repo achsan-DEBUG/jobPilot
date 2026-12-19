@@ -6,8 +6,12 @@ import { pathToFileURL } from "node:url";
 
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = { jobOffer: { findUnique: async () => ({ id: 1 }) } };",
-  "@/lib/format-offer-ollama":
-    "export async function formatOffer(source) { return `### ${source}`; }",
+  "@/lib/format-offer-ollama": `import { OllamaError } from "@/lib/ollama-client";
+    export async function formatOffer(source) {
+      if (source === "timeout") throw new OllamaError("Le délai de réponse d’Ollama est dépassé.");
+      if (source === "unexpected") throw new Error("synthetic-private-marker");
+      return \`### \${source}\`;
+    }`,
   "@/lib/logger": "export const logger = { warn() {}, error() {} };",
 };
 
@@ -57,6 +61,7 @@ test("rejects foreign, malformed, and wrong-port origins before accessing offers
   t.mock.method(db.jobOffer, "findUnique", async () => {
     throw new Error("Rejected requests must not access the database or Ollama.");
   });
+
   for (const origin of [
     "https://foreign.example",
     "http://127.0.0.1:3001",
@@ -73,5 +78,24 @@ test("rejects foreign, malformed, and wrong-port origins before accessing offers
     );
     assert.equal(response.status, 403, origin);
     assert.deepEqual(await response.json(), { error: "Origine non autorisée." });
+  }
+});
+
+test("returns safe Ollama errors and hides unexpected error details", async () => {
+  for (const [description, expected] of [
+    ["timeout", /délai de réponse/],
+    ["unexpected", /Impossible de mettre en forme/],
+  ] as const) {
+    const response = await POST(
+      new Request("http://localhost:3000/api/offres/format", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 1, description }),
+      }),
+    );
+    assert.equal(response.status, 422);
+    const result = await response.json();
+    assert.match(result.error, expected);
+    assert.doesNotMatch(result.error, /synthetic-private-marker/);
   }
 });

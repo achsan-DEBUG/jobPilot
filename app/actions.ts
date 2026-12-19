@@ -1,11 +1,12 @@
 "use server";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { analyseLocalAi } from "@/lib/analyze-offer-ollama";
 import { db, STATUSES } from "@/lib/db";
-import { analyseLocalAi } from "@/lib/ollama";
 import { logger } from "@/lib/logger";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
+import { OllamaError } from "@/lib/ollama-client";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 const t = z.string().trim().max(30000).default("");
 const Offer = z.object({
   title: t.pipe(z.string().min(1)),
@@ -119,13 +120,16 @@ export async function runAnalysis(f: FormData) {
       `Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`,
       profile,
     );
-    await db.jobOffer.update({
-      where: { id },
+    const updated = await db.jobOffer.updateMany({
+      where: { id, analysis: o.analysis },
       data: { score: a.score, analysis: JSON.stringify(a) },
     });
+    if (!updated.count)
+      throw new Error("L’analyse a changé pendant son actualisation. Rechargez puis réessayez.");
   } catch (e) {
+    logger.error("Échec de l’analyse de candidature.", e instanceof OllamaError ? e.message : "");
     error =
-      e instanceof Error && e.name === "Error"
+      e instanceof OllamaError || (e instanceof Error && e.name === "Error")
         ? e.message
         : "L'analyse a échoué (réseau ou réponse invalide). Réessayez.";
   }

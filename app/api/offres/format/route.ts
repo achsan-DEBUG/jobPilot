@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { formatOffer } from "@/lib/format-offer-ollama";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
 import { logger } from "@/lib/logger";
+import { OllamaError } from "@/lib/ollama-client";
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -29,12 +30,17 @@ export async function POST(request: Request) {
   try {
     const description = await formatOffer(parsed.data.description);
     return Response.json({ description });
-  } catch {
-    logger.error("Échec de la mise en forme de la description.");
+  } catch (error) {
+    logger.error(
+      "Échec de la mise en forme de la description.",
+      error instanceof OllamaError ? error.message : "",
+    );
     return Response.json(
       {
         error:
-          "Impossible de mettre en forme cette description sans risque, ou Ollama est indisponible. Réessayez ou modifiez-la manuellement.",
+          error instanceof OllamaError
+            ? error.message
+            : "Impossible de mettre en forme cette description sans risque, ou Ollama est indisponible. Réessayez ou modifiez-la manuellement.",
       },
       { status: 422 },
     );

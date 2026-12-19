@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { format } from "node:util";
-import { Logger } from "./logger";
+import { pathToFileURL } from "node:url";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "./logger") {
+      return nextResolve(pathToFileURL(resolve("lib", "logger.ts")).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { Logger } = await import(pathToFileURL(resolve("lib", "logger.ts")).href);
 
 const methods = ["error", "warn", "info", "debug", "trace"] as const;
 const ansiColor = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]+m`, "g");
