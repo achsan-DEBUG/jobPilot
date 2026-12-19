@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   checks:
-    name: Format, lint, typecheck, and build
+    name: Format, lint, typecheck, test, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,4 +22,5 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test
       - run: npm run build
