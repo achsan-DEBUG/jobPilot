@@ -5,7 +5,7 @@ offre à son CV avec Ollama.
 
 ## Démarrage rapide
 
-Avec Node.js 24 et npm installés, depuis le dossier du projet dans PowerShell :
+Avec Node.js 26 et npm installés, depuis le dossier du projet dans PowerShell :
 
 ```powershell
 npm ci

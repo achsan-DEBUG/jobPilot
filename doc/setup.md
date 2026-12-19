@@ -2,7 +2,7 @@
 
 ## Prérequis
 
-- [Node.js 24](https://nodejs.org/) et npm. Node.js 24 est utilisé par la CI.
+- [Node.js 26](https://nodejs.org/) et npm. Node.js 26 est utilisé par la CI.
 - Un navigateur web.
 - Les fichiers du projet, obtenus par clonage ou depuis une archive source.
 
