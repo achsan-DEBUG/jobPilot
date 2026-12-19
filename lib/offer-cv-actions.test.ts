@@ -90,6 +90,7 @@ registerHooks({
 const { saveSuggestions, generateOfferCv, deleteOfferCv } = await import(
   pathToFileURL(resolve("app", "offres", "[id]", "actions.ts")).href
 );
+const { OllamaError } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
 
 test("saves all suggestions atomically and rejects stale analysis", async () => {
   state.offer = { ...offer };
@@ -150,8 +151,8 @@ test("reports a context overflow without creating a CV", async (t) => {
   state.offer = { ...offer };
   created.length = 0;
   t.mock.method(generator, "generate", async () => {
-    throw new Error(
-      "Le CV, les suggestions et la description dépassent la fenêtre de contexte disponible. Réduisez la description ou les suggestions.",
+    throw new OllamaError(
+      "Les données dépassent la fenêtre de contexte d’Ollama. Réduisez la description ou les suggestions avant de réessayer.",
     );
   });
   const result = await generateOfferCv({ id: 1, expected: analysis });

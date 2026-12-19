@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, STATUSES } from "@/lib/db";
 import { analyseLocalAi } from "@/lib/ollama";
+import { OllamaError } from "@/lib/ollama-client";
 import { logger } from "@/lib/logger";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
 const t = z.string().trim().max(30000).default("");
@@ -126,8 +127,9 @@ export async function runAnalysis(f: FormData) {
     if (!updated.count)
       throw new Error("L’analyse a changé pendant son actualisation. Rechargez puis réessayez.");
   } catch (e) {
+    logger.error("Échec de l’analyse de candidature.", e instanceof OllamaError ? e.message : "");
     error =
-      e instanceof Error && e.name === "Error"
+      e instanceof OllamaError || (e instanceof Error && e.name === "Error")
         ? e.message
         : "L'analyse a échoué (réseau ou réponse invalide). Réessayez.";
   }

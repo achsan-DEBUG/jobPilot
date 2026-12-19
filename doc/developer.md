@@ -30,6 +30,21 @@ npm run build
 `npm run format` applique Prettier au dépôt. Les fichiers de test utilisent l'API Node.js, mais
 aucune commande de test globale n'est définie dans `package.json`.
 
+## Appels à Ollama
+
+Tous les appels passent par `chatWithOllama` dans [`lib/ollama-client.ts`](../lib/ollama-client.ts),
+marqué `server-only`. Ce module possède l'adresse locale, le modèle `OLLAMA_MODEL`, les options
+communes, le délai de 200 secondes, la validation de l'enveloppe et les erreurs `OllamaError` sans
+contenu personnel. Le délai reste actif jusqu'à la lecture complète de la réponse. Les réponses
+vides, invalides ou tronquées sont refusées.
+
+Les modules métier `lib/ollama.ts`, `lib/format-offer-ollama.ts` et `lib/generate-cv-ollama.ts` ne
+font aucun appel HTTP : ils construisent les prompts et valident leurs résultats respectifs. Seuls
+les deux premiers demandent une sortie JSON ; le CV reste du LaTeX. Tous utilisent
+`temperature: 0.1`, `top_p: 0.85` et `num_ctx: 16384`. Une analyse invalide échoue sans inventer de
+score ni remplacer l'analyse enregistrée. Ni les prompts, ni les réponses, ni les corps d'erreur
+bruts d'Ollama ne sont journalisés.
+
 ## Mise en forme des offres
 
 `POST /api/offres/format` utilise le même modèle `OLLAMA_MODEL` et le même serveur Ollama que

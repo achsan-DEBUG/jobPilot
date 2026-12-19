@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { readStoredAnalysis, updateSuggestions } from "@/lib/cv-suggestions";
 import { generateCv } from "@/lib/generate-cv-ollama";
+import { OllamaError } from "@/lib/ollama-client";
 import { logger } from "@/lib/logger";
 
 const idSchema = z.number().int().positive();
@@ -98,14 +99,11 @@ export async function generateOfferCv(input: {
     revalidatePath("/cv");
     return {};
   } catch (error) {
-    logger.error("Échec de la génération du CV.");
-    if (
-      error instanceof Error &&
-      /^(Ollama indisponible|Ollama a refusé|Le CV, les suggestions|Le délai de réponse|La réponse d’Ollama)/.test(
-        error.message,
-      )
-    )
-      return { error: error.message };
+    logger.error(
+      "Échec de la génération du CV.",
+      error instanceof OllamaError ? error.message : "",
+    );
+    if (error instanceof OllamaError) return { error: error.message };
     return { error: "Génération impossible. Vérifiez Ollama et réessayez." };
   }
 }

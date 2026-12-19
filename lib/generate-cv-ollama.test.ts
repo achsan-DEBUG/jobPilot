@@ -42,33 +42,17 @@ test("sends the master, suggestions, and contextual offer to local Ollama", asyn
   );
 });
 
-test("reports a context overflow without exposing Ollama's response", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json(
-      { error: "request (17000 tokens) exceeds the available context size (16384 tokens)" },
-      { status: 400 },
-    ),
-  );
-  await assert.rejects(generateCv("", [], ""), (error: Error) => {
-    assert.match(error.message, /fenêtre de contexte/);
-    assert.doesNotMatch(error.message, /17000/);
-    return true;
-  });
-});
-
-test("rejects incomplete, truncated, and unavailable model responses", async (t) => {
+test("rejects incomplete or oversized LaTeX instead of returning a CV", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ message: { content: "Not LaTeX" } }),
   );
   await assert.rejects(generateCv("", [], ""), /LaTeX complet/);
-  fetchMock.mock.mockImplementation(async () =>
-    Response.json({ done_reason: "length", message: { content: latex } }),
-  );
-  await assert.rejects(generateCv("", [], ""), /LaTeX complet/);
-  fetchMock.mock.mockImplementation(async () => new Response("", { status: 503 }));
-  await assert.rejects(generateCv("", [], ""), /Ollama indisponible/);
-  fetchMock.mock.mockImplementation(async () => {
-    throw new DOMException("Aborted", "AbortError");
-  });
-  await assert.rejects(generateCv("", [], ""), /délai de réponse/);
+  for (const content of [
+    "\\documentclass{article}\\begin{document}unfinished",
+    latex.replace("\\begin{document}", ""),
+    latex.replace("CV", "x".repeat(500000)),
+  ]) {
+    fetchMock.mock.mockImplementation(async () => Response.json({ message: { content } }));
+    await assert.rejects(generateCv("", [], ""), /LaTeX complet/);
+  }
 });

@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+const mocks: Record<string, string> = {
+  "@/lib/db": `
+    export const STATUSES = [];
+    export const db = {
+      jobOffer: {
+        findUniqueOrThrow: async () => ({
+          id: 1, title: "Test", company: "Example", description: "Synthetic offer",
+          analysis: '{"previous":true}'
+        }),
+        updateMany: async () => ({ count: 1 })
+      },
+      cVVersion: { findFirst: async () => ({ content: "Synthetic CV" }) }
+    };
+  `,
+  "next/navigation": "export function redirect(url) { throw new Error(url); }",
+  "next/cache": "export function revalidatePath() {}",
+  "@/lib/logger": "export const logger = { info() {}, error() {} };",
+};
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (mocks[specifier])
+      return nextResolve(`data:text/javascript,${encodeURIComponent(mocks[specifier])}`, context);
+    if (specifier.startsWith("@/"))
+      return nextResolve(pathToFileURL(resolve(`${specifier.slice(2)}.ts`)).href, context);
+    return nextResolve(specifier, context);
+  },
+});
+const { db } = await import("@/lib/db");
+const { runAnalysis } = await import(pathToFileURL(resolve("app", "actions.ts")).href);
+
+test("invalid or partial analysis responses never overwrite saved analysis or score", async (t) => {
+  const update = t.mock.method(db.jobOffer, "updateMany");
+  const mocked = t.mock.method(globalThis, "fetch");
+  for (const content of ['{"score":42}', "invalid JSON"]) {
+    mocked.mock.mockImplementation(async () => Response.json({ message: { content } }));
+    const form = new FormData();
+    form.set("id", "1");
+    await assert.rejects(runAnalysis(form), (error: Error) => {
+      assert.match(decodeURIComponent(error.message), /erreur=.*analyse valide/);
+      return true;
+    });
+  }
+  assert.equal(update.mock.callCount(), 0);
+});
