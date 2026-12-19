@@ -3,15 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readStoredAnalysis } from "@/lib/cv-suggestions";
-import {
-  Icon,
-  faCopy,
-  faFloppyDisk,
-  faSpinner,
-  faWandMagicSparkles,
-  faXmark,
-} from "../../fa-icons";
+import { Icon, faFloppyDisk, faSpinner, faWandMagicSparkles, faXmark } from "../../fa-icons";
 import { generateOfferCv, saveSuggestions } from "./actions";
+import { CopyButton } from "../../copy-button";
 import { useOfferDraft } from "./draft-guard";
 
 export function SuggestionsPanel({
@@ -102,17 +96,6 @@ export function SuggestionsPanel({
     }
   }
 
-  async function copy(value: string) {
-    setError("");
-    setMessage("");
-    try {
-      await navigator.clipboard.writeText(value);
-      setMessage("Suggestion copiée.");
-    } catch {
-      setError("Copie impossible dans ce navigateur.");
-    }
-  }
-
   return (
     <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5 dark:border-indigo-800 dark:bg-indigo-950">
       <h3 className="font-semibold text-indigo-950 dark:text-indigo-100">
@@ -149,16 +132,18 @@ export function SuggestionsPanel({
                   disabled={busy !== null}
                   className="resize-y pr-13"
                 />
-                <button
-                  type="button"
-                  className="absolute right-3 top-3 inline-flex size-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-indigo-400 hover:bg-indigo-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                  onClick={() => copy(draft[index] ?? "")}
+                <CopyButton
+                  copy={() => navigator.clipboard.writeText(draft[index] ?? "")}
                   disabled={!draft[index]}
-                  aria-label={`Copier la suggestion ${index + 1} : ${item.section}`}
+                  label={`Copier la suggestion ${index + 1} : ${item.section}`}
                   title="Copier la suggestion"
-                >
-                  <Icon icon={faCopy} aria-hidden="true" />
-                </button>
+                  onStart={() => {
+                    setError("");
+                    setMessage("");
+                  }}
+                  onSuccess={() => setMessage("Suggestion copiée.")}
+                  onError={() => setError("Copie impossible dans ce navigateur.")}
+                />
               </div>
               <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
                 {item.raison}
