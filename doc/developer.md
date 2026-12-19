@@ -27,8 +27,41 @@ npm run typecheck
 npm run build
 ```
 
-`npm run format` applique Prettier au dépôt. Les fichiers de test utilisent l'API Node.js, mais
-aucune commande de test globale n'est définie dans `package.json`.
+`npm run format` applique Prettier au dépôt. `npm test` lance les tests de l'application et
+`npm run test:scripts` ceux des scripts.
+
+## Vérification du format avant commit
+
+Après `npm ci`, activez le hook Git une fois par clone :
+
+```powershell
+git config --local core.hooksPath .githooks
+```
+
+La commande `git config` remplace tout autre chemin de hooks configuré pour ce clone. Sur Unix,
+rendez également le hook exécutable avec `chmod +x .githooks/pre-commit`.
+
+Le hook vérifie avec Prettier le contenu indexé, sans modifier les fichiers ni l'index. Il utilise
+la configuration et les fichiers d'exclusion présents dans le répertoire de travail. Si la
+vérification échoue, formatez les fichiers indiqués puis indexez à nouveau les modifications
+souhaitées ; en cas d'indexation partielle, vérifiez les changements avant de les ajouter.
+
+Git permet de contourner le hook avec `git commit --no-verify` ; la CI vérifie aussi le formatage.
+Pour tester le script du hook : `node --test scripts/check-staged-format.test.mjs`.
+
+## Formatage après une réponse de Copilot
+
+Le hook Copilot `agentStop` applique Prettier aux fichiers modifiés selon Git à la fin de chaque
+réponse de l'agent, même si l'agent n'a modifié aucun fichier. Il inclut les fichiers indexés, non
+indexés et non suivis, même si leurs modifications ne viennent pas de l'agent ; les fichiers ignorés
+par Git ou Prettier sont exclus. Il modifie les fichiers de travail, mais jamais l'index : vérifiez
+et indexez à nouveau les modifications souhaitées avant le commit, notamment en cas d'indexation
+partielle.
+
+Ce hook partagé nécessite les dépendances npm et un environnement Copilot qui autorise les hooks du
+dépôt. Dans VS Code, ouvrez une nouvelle session Copilot dans un dossier approuvé et vérifiez le
+hook dans **Hooks**. Voir la
+[documentation des hooks VS Code](https://code.visualstudio.com/docs/agent-customization/hooks).
 
 ## Appels à Ollama
 

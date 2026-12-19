@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "node scripts/format-agent-changes.mjs",
+        "powershell": "node scripts\\format-agent-changes.mjs",
+        "cwd": ".",
+        "timeoutSec": 120
+      }
+    ]
+  }
+}

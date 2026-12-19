@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --experimental-specifier-resolution=node --conditions=react-server --test lib",
+    "test:scripts": "node --test scripts",
     "format": "prettier --log-level warn --config .prettierrc.json --write .",
     "format:check": "prettier --log-level warn --config .prettierrc.json --check ."
   },

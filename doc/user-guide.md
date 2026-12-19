@@ -47,10 +47,19 @@ Pour supprimer une version autre que le CV maître, cliquez sur **Supprimer**, �
 **Enregistrer une nouvelle version**, puis confirmez dans la boîte de dialogue du navigateur. La
 suppression est définitive. Annuler la confirmation conserve la version et vos modifications.
 
-Le panneau **Comparer avec une autre version** est déplié par défaut. Les différences sont repliées
-par défaut, mais **Comparer** ouvre le résultat demandé, même si vous aviez mémorisé un état replié.
+Le panneau **Comparer avec une autre version** est déplié par défaut et affiche les différences
+après une comparaison. **Comparer** ouvre le panneau même si vous aviez mémorisé un état replié.
 Vous pouvez ensuite le replier à nouveau. Ouvrir directement une adresse de comparaison ouvre
-également son résultat.
+également le panneau.
+
+Sur un écran d’au moins 640 pixels de large, les différences apparaissent par défaut côte à côte :
+la version choisie à gauche et la version actuelle à droite défilent ensemble. Vous pouvez choisir
+l’affichage en ligne ; le navigateur mémorise ce choix lorsqu’il autorise ce stockage. Sur un écran
+plus étroit, l’affichage en ligne est imposé et le choix est masqué. Le mode choisi réapparaît
+lorsque l’écran est à nouveau assez large.
+
+Le bouton **Copier le contenu LaTeX** copie le texte actuel du champ, y compris les modifications
+non enregistrées. La copie dépend des autorisations et des capacités du navigateur.
 
 ## Analyser une offre
 
