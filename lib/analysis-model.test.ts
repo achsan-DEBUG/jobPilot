@@ -13,7 +13,9 @@ registerHooks({
   },
 });
 
-const { analyseLocalAi } = await import(pathToFileURL(resolve("lib", "ollama.ts")).href);
+const { analyseLocalAi } = await import(
+  pathToFileURL(resolve("lib", "analyze-offer-ollama.ts")).href
+);
 const { Analysis } = await import(pathToFileURL(resolve("lib", "analysis.ts")).href);
 const { localAiModel } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
 const { logger } = await import(pathToFileURL(resolve("lib", "logger.ts")).href);

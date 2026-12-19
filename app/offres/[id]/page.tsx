@@ -1,20 +1,10 @@
+import { Analysis } from "@/lib/analysis";
+import { localAiModel } from "@/lib/analyze-offer-ollama";
+import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { Analysis } from "@/lib/analysis";
-import { logger } from "@/lib/logger";
-import { localAiModel } from "@/lib/ollama";
 import { remove, runAnalysis } from "../../actions";
-import { OfferForm } from "../form";
-import { DescriptionPanel } from "./description-panel";
-import { DraftGuard } from "./draft-guard";
-import { SuggestionsPanel } from "./suggestions-panel";
-import { LinkedCvs } from "./linked-cvs";
-import { RefreshAnalysis } from "./refresh-analysis";
-import { SubmitButton } from "../../submit-button";
-import { StatusBadge } from "../../status-badge";
-import { ScorePanel } from "../../score";
-import { PersistentDisclosure } from "../../persistent-disclosure";
 import {
   Icon,
   faArrowLeft,
@@ -26,6 +16,16 @@ import {
   faWandMagicSparkles,
   faXmark,
 } from "../../fa-icons";
+import { PersistentDisclosure } from "../../persistent-disclosure";
+import { ScorePanel } from "../../score";
+import { StatusBadge } from "../../status-badge";
+import { SubmitButton } from "../../submit-button";
+import { OfferForm } from "../form";
+import { DescriptionPanel } from "./description-panel";
+import { DraftGuard } from "./draft-guard";
+import { LinkedCvs } from "./linked-cvs";
+import { RefreshAnalysis } from "./refresh-analysis";
+import { SuggestionsPanel } from "./suggestions-panel";
 
 export default async function Offre({
   params,

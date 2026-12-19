@@ -1,12 +1,12 @@
 "use server";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { analyseLocalAi } from "@/lib/analyze-offer-ollama";
 import { db, STATUSES } from "@/lib/db";
-import { analyseLocalAi } from "@/lib/ollama";
-import { OllamaError } from "@/lib/ollama-client";
 import { logger } from "@/lib/logger";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
+import { OllamaError } from "@/lib/ollama-client";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 const t = z.string().trim().max(30000).default("");
 const Offer = z.object({
   title: t.pipe(z.string().min(1)),

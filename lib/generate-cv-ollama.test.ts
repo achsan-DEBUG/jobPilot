@@ -42,6 +42,39 @@ test("sends the master, suggestions, and contextual offer to local Ollama", asyn
   );
 });
 
+test("normalizes doubled backslashes before LaTeX commands", async (t) => {
+  const document = latex.replace("CV", "\\renewcommand\\labelitemi{bullet}\nCV");
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ message: { content: document.replaceAll("\\", "\\\\") } }),
+  );
+  assert.equal(await generateCv("", [], ""), document);
+});
+
+test("normalizes a doubled command after an already single backslash command", async (t) => {
+  const document = latex.replace(
+    "CV",
+    "\\renewcommand\\labelitemi{bullet}\n\\def\\secondColumn{value}\nCV",
+  );
+  const response = document
+    .replace("\\labelitemi", "\\\\labelitemi")
+    .replace("\\secondColumn", "\\\\secondColumn");
+  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: response } }));
+  assert.equal(await generateCv("", [], ""), document);
+});
+
+test("preserves line breaks and commands immediately following a line break", async (t) => {
+  const document = latex.replace("CV", "First line\\\\\nSecond line\\\\\\textbf{bold}");
+  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: document } }));
+  assert.equal(await generateCv("", [], ""), document);
+});
+
+test("converts literal CRLF escape sequences to line breaks without adding blank lines", async (t) => {
+  const document = latex.replace("CV", "}%\n2024}}\n\\textbf{CV}");
+  const response = document.replace("}%\n", "}%\\r\\n\n").replace("2024}}\n", "2024}}\\r\\n");
+  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: response } }));
+  assert.equal(await generateCv("", [], ""), document);
+});
+
 test("rejects incomplete or oversized LaTeX instead of returning a CV", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ message: { content: "Not LaTeX" } }),
