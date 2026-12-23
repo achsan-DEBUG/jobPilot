@@ -1,6 +1,7 @@
 {
   "name": "jobpilot",
   "private": true,
+  "type": "module",
   "scripts": {
     "setup": "prisma migrate dev --name init && prisma generate",
     "postinstall": "prisma generate",
