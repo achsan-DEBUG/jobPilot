@@ -10,9 +10,9 @@ applyTo: "lib/**/*.test.ts"
 
 - Tests use Node.js's built-in `node:test` and `node:assert/strict`.
 - Keep tests beside the existing library tests under `lib/`, named `*.test.ts`.
-- There is no test script in `package.json` and a direct `node --test` invocation is not currently
-  verified. Do not claim the suite passed until it runs with the repository's actual module
-  resolution and server-only configuration.
+- Run the application tests through `npm test`, which is the repository's verified aggregate test
+  command. Use a direct `node --test` invocation only for the script test directory or a focused
+  script test documented by the project.
 - Do not add another test framework unless the project adopts it deliberately.
 
 ## Write

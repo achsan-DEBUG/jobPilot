@@ -8,7 +8,9 @@ updates:
       - dependency-name: "typescript"
         versions:
           - ">= 7.0.0"
-          # Ignore all versions of TypeScript greater than or equal to 7.0.0 (no eslint support)
+          # Ignore TypeScript 7+ until the project toolchain supports it. TypeScript 7 is
+          # incompatible with some major test frameworks, including Vitest and other runners,
+          # and can also break the existing ESLint/TypeScript integration.
     groups:
       npm-dependencies:
         patterns:

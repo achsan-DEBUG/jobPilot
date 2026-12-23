@@ -35,7 +35,10 @@
         "strict_required_status_checks_policy": true,
         "do_not_enforce_on_create": false,
         "required_status_checks": [
-          { "context": "Checks / Format, lint, typecheck, and build", "integration_id": 15368 }
+          {
+            "context": "Checks / Format, lint, typecheck, test, and build",
+            "integration_id": 15368
+          }
         ]
       }
     }
