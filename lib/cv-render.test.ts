@@ -39,6 +39,7 @@ const database = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: `fil
 const runtime = {
   fingerprint: "environment-one",
   calls: 0,
+  logs: [] as string[],
   render: async () => Buffer.from("%PDF-1.7\nsynthetic\n%%EOF"),
   get: async () => ({ fingerprint: runtime.fingerprint }),
 };
@@ -46,9 +47,16 @@ Object.defineProperty(globalThis, "__cvPdfDatabase", { value: database });
 Object.defineProperty(globalThis, "__cvPdfRuntime", { value: runtime });
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__cvPdfDatabase;",
-  "@/lib/logger": "export const logger = { debug() {}, trace() {}, error() {}, warn() {} };",
+  "@/lib/logger": `export const logger = {
+    debug() {}, trace() {}, error() {}, warn() {},
+    info(message) { globalThis.__cvPdfRuntime.logs.push(message); }
+  };`,
   "@/lib/cv-render-process": `export const getRenderer = () => globalThis.__cvPdfRuntime.get();
-    export async function compilePdf() { globalThis.__cvPdfRuntime.calls++; return globalThis.__cvPdfRuntime.render(); }`,
+    export async function compilePdf(source, renderer, options) {
+      globalThis.__cvPdfRuntime.calls++;
+      await options.onLaunch(process.pid);
+      return globalThis.__cvPdfRuntime.render();
+    }`,
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -75,12 +83,14 @@ test("concurrent requests claim once, share PDFs across versions, and reuse pers
   assert.equal(jobs.length, 1);
   await jobs[0]();
   assert.equal(runtime.calls, 1);
+  assert.deepEqual(runtime.logs, ["Démarrage du lanceur du bac à sable LaTeX."]);
   assert.equal((await cvPdfStatus(first.id))?.state, "ready");
   assert.deepEqual((await savedCvPdf(first.id))?.pdf, (await savedCvPdf(second.id))?.pdf);
   assert.equal((await requestCvPdf(first.id))?.run, null);
   await database.$disconnect();
   assert.equal((await requestCvPdf(first.id))?.run, null);
   assert.equal(runtime.calls, 1);
+  assert.equal(runtime.logs.length, 1);
   await database.cVVersion.delete({ where: { id: first.id } });
   await pruneCvPdfs();
   assert.equal(await database.cVRender.count(), 1);

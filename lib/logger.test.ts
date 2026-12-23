@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { format } from "node:util";
 import { pathToFileURL } from "node:url";
+import { format } from "node:util";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -66,7 +66,7 @@ test("formats timestamps, ANSI levels and console-style arguments on the correct
     t.mock.method(console, stream, (message: string) => output.push({ stream, message }));
   }
   const logger = new Logger("TRACE");
-  const colors = ["31", "38;5;208", "34", "37", "90"];
+  const colors = ["31", "38;5;208", "36", "38;5;248", "38;5;235"];
   const error = new Error("failure");
   const cases: unknown[][] = [
     ["value=%s count=%d %%", "hello", 2, { nested: [1, 2] }],

@@ -163,6 +163,7 @@ async function renderClaim(key: string, owner: string, source: string, renderer:
   try {
     const pdf = await compilePdf(source, renderer, {
       onLaunch: async (launcherPid) => {
+        logger.info("Démarrage du lanceur du bac à sable LaTeX.");
         const result = await db.cVRender.updateMany({
           where: { key, owner, state: "rendering" },
           data: { launcherPid },
