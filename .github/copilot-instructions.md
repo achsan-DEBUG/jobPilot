@@ -8,7 +8,7 @@ userscript can save job offers to the application.
 
 ## Tech stack
 
-- **Application:** Next.js 15 App Router, React 19, and strict TypeScript.
+- **Application:** Next.js 16 App Router, React 19, and strict TypeScript.
 - **Styling:** Tailwind CSS 4 utilities, with shared base and component styles in
   [app/globals.css](../app/globals.css).
 - **Persistence and validation:** Prisma with SQLite, and Zod at input boundaries.
@@ -44,11 +44,10 @@ Use the scripts that exist in `package.json`:
 - `npm run format:check` — check formatting with Prettier.
 - `npm run format` — format the repository with Prettier.
 - `npm run typecheck` — type-check the TypeScript project.
+- `npm test` — run the application tests.
+- `npm run test:scripts` — run the script tests.
 
-Test files use Node.js's built-in test API, but `package.json` does not define a test script or a
-verified aggregate test command. Do not claim `npm test` or a direct `node --test` run is supported
-unless the test setup is made runnable. Do not refer to compile, package, or watch scripts unless
-they are added to `package.json`.
+Test files use Node.js's built-in test API.
 
 ## Conventions
 

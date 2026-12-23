@@ -10,11 +10,17 @@ applyTo: "app/**/*.{ts,tsx,css}"
 When changing a visual surface, describe the experience and the principle first. Reach for a
 Tailwind utility or shared style only after deciding what the interface needs.
 
+This instruction file is the canonical source for this project's UI design philosophy.
+
 - **Calm:** quiet at rest, clear, and comfortable to scan.
 - **Focused:** one thing leads; supporting content does not compete.
 - **Consistent:** equivalent controls and surfaces behave and look alike.
 - **Delightful:** motion and polish guide, confirm, or orient; they do not decorate for their own
   sake.
+
+These values involve trade-offs: density can reduce calm, emphasis can reduce equal prominence,
+consistency can hide a genuine special case, and delight can become distraction. Name the trade-off
+when an implementation intentionally favors one value over another.
 
 Use these questions:
 
