@@ -43,9 +43,33 @@ Dans **Mes CV**, importez un fichier LaTeX `.tex` non vide de 500 Ko maximum com
 page d'une version, modifiez le contenu pour enregistrer une nouvelle version, éventuellement liée à
 une offre. Vous pouvez comparer les versions et télécharger leur fichier `.tex`.
 
+### Prévisualiser et télécharger un PDF
+
+Après [préparation du moteur MiKTeX sur le serveur](setup.md#préparer-le-moteur-pdf-windows), ouvrez
+**Aperçu et téléchargement PDF** sur la page d'une version et cliquez sur **Générer le PDF**. La
+génération est explicite : ouvrir une page ou télécharger un PDF ne lance pas de compilation.
+
+Le panneau indique l'état et la date de génération. **À jour** signifie que le PDF correspond à la
+source enregistrée et à l'environnement de compilation actuel. **À régénérer** indique qu'ils ont
+changé. En cas d'échec ou de moteur indisponible, un ancien PDF reste téléchargeable s'il existe,
+mais n'est pas confirmé à jour.
+
+**Afficher l'aperçu** ouvre le lecteur PDF.js local, avec pages, zoom, texte sélectionnable et
+liens. **Télécharger le PDF** télécharge le fichier original, même si le lecteur rencontre une
+erreur. Aucun logiciel comme Adobe Reader n'est requis. Le contenu n'est pas envoyé à un service
+externe.
+
+L'aperçu concerne uniquement la **version enregistrée**. Pour afficher vos modifications du champ
+LaTeX, enregistrez une nouvelle version puis générez son PDF. Les PDF identiques sont réutilisés, y
+compris après redémarrage. Les fichiers externes et packages nécessitant shell escape ne sont pas
+pris en charge.
+
+### Modifier et comparer les versions
+
 Pour supprimer une version autre que le CV maître, cliquez sur **Supprimer**, à côté de
 **Enregistrer une nouvelle version**, puis confirmez dans la boîte de dialogue du navigateur. La
-suppression est définitive. Annuler la confirmation conserve la version et vos modifications.
+suppression est définitive. Annuler la confirmation conserve la version et vos modifications. Les
+PDF partagés ne sont pas supprimés tant qu'une autre version les référence.
 
 Le panneau **Comparer avec une autre version** est déplié par défaut et affiche les différences
 après une comparaison. **Comparer** ouvre le panneau même si vous aviez mémorisé un état replié.

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --experimental-specifier-resolution=node --conditions=react-server --test lib",
     "test:scripts": "node --test scripts",
+    "cv:preflight": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/cv-preflight.ts",
     "format": "prettier --log-level warn --config .prettierrc.json --write .",
     "format:check": "prettier --log-level warn --config .prettierrc.json --check ."
   },
@@ -20,6 +21,7 @@
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "next": "^16.5.2",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

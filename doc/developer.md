@@ -97,6 +97,61 @@ Configurez `LOG_LEVEL` dans `.env.local` : `ERROR`, `WARN`, `INFO`, `DEBUG` ou `
 par défaut est `INFO` ; redémarrez le serveur après modification. `TRACE` peut exposer des prompts
 et des réponses contenant des données personnelles : réservez-le à un diagnostic temporaire.
 
+## Rendu PDF des CV
+
+Le rendu est exclusivement serveur, sous Windows. Voir la
+[préparation de MiKTeX et du maître](setup.md#préparer-le-moteur-pdf-windows).
+
+- `lib/cv-render-model.ts` définit la machine à états et les limites.
+- `lib/cv-render.ts` possède les demandes, claims atomiques, états et PDF dans Prisma/SQLite.
+- `lib/cv-render-process.ts` orchestre latexmk et vérifie le runtime portable.
+- `scripts/cv-sandbox.ps1` charge le lanceur natif AppContainer/Job Object de
+  `scripts/cv-sandbox.cs`. Il n'accorde aucune capacité réseau.
+- `scripts/cv-preflight.ts` est réservé à la préparation opérateur, hors HTTP.
+
+Une demande passe de `pending` à `rendering`, puis à `ready` ou `failed`. Un échec peut revenir à
+`pending` ; un PDF réussi n'est jamais remplacé sous la même clé. La clé dépend des octets UTF-8
+exacts de la source, de l'empreinte des fichiers du runtime et du profil de compilation. Le runtime
+doit rester immuable pendant l'exécution du serveur ; son contenu est vérifié au premier accès après
+démarrage, et toute maintenance nécessite préparation et redémarrage.
+
+Une ligne unique par clé et un claim conditionnel empêchent les compilations concurrentes du même
+document. `after` Next.js exécute la tâche après la réponse HTTP ; il est best-effort, pas une queue
+durable autonome. Les demandes interrompues deviennent réessayables après expiration du délai
+uniquement lorsque le PID enregistré du lanceur n'existe plus. Le compilateur ne démarre qu'après
+enregistrement de ce PID. Le Job Object termine ses descendants si le lanceur disparaît.
+L'utilisateur relance explicitement les tâches interrompues.
+
+`POST /cv/[id]/pdf` demande une génération avec validation d'identifiant et d'origine.
+`GET /cv/[id]/pdf?status` lit l'état. `GET /cv/[id]/pdf` et `?download` servent les octets SQLite,
+sans compilation et avec `Cache-Control: private, no-store`. Le runtime n'accède pas à SQLite :
+seules des données temporaires sont échangées avec le lanceur. La sauvegarde de la base conserve les
+sources, PDF et métadonnées ; sauvegardez le runtime séparément pour conserver exactement le même
+environnement.
+
+PDF.js est chargé à la demande côté navigateur. Son worker, les CMaps, polices et autres ressources
+sont servis par une route versionnée limitée aux fichiers autorisés, sans CDN ni service de lecture
+externe. Le lecteur conserve les couches texte et annotations, sans gestionnaire de scripts PDF. Les
+fichiers personnels sous `data` sont exclus du tracing de production.
+
+Les tests portables utilisent des documents synthétiques et une base temporaire :
+
+```powershell
+npm test
+```
+
+Après préparation du runtime, activez les vérifications natives pour ce processus PowerShell :
+
+```powershell
+$env:CV_NATIVE_TESTS = '1'
+npm test
+Remove-Item Env:\CV_NATIVE_TESTS
+```
+
+Ces tests vérifient la compilation isolée, l'interdiction de lecture d'un fichier privé, shell
+escape, le réseau local et l'arrêt sur timeout. Ni les CV réels ni les journaux bruts de compilation
+ne sont publiés dans les sorties des tests.
+
 ## CI et publication
 
 Les workflows GitHub exécutent les vérifications de formatage, lint, types et compilation sur les

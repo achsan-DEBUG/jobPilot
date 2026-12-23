@@ -8,6 +8,7 @@ import { PersistentDisclosure } from "../../persistent-disclosure";
 import { DeleteVersionButton } from "./delete-version-button";
 import { ComparisonView } from "./comparison-view";
 import { CvContentField } from "./cv-content-field";
+import { PdfPanel } from "./pdf-panel";
 import { Icon, faArrowLeft, faCodeCompare, faDownload, faFloppyDisk } from "../../fa-icons";
 
 export default async function Version({
@@ -60,6 +61,14 @@ export default async function Version({
           Télécharger le .tex
         </a>
       </header>
+
+      <PersistentDisclosure
+        panel="cv-pdf"
+        summary={<h2>Aperçu et téléchargement PDF</h2>}
+        defaultOpen
+      >
+        <PdfPanel id={v.id} />
+      </PersistentDisclosure>
 
       {(all.length > 1 || ref) && (
         <PersistentDisclosure

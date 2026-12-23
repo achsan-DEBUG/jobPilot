@@ -7,6 +7,7 @@ import { readStoredAnalysis, updateSuggestions } from "@/lib/cv-suggestions";
 import { generateCv } from "@/lib/generate-cv-ollama";
 import { OllamaError } from "@/lib/ollama-client";
 import { logger } from "@/lib/logger";
+import { pruneCvPdfs } from "@/lib/cv-render";
 
 const idSchema = z.number().int().positive();
 const analysisSchema = z.string().max(1000000);
@@ -119,6 +120,7 @@ export async function deleteOfferCv(input: {
       where: { id: parsed.data.id, offerId: parsed.data.offerId, isMaster: false },
     });
     if (!result.count) return { error: "Ce CV n’existe plus ou n’est pas lié à cette offre." };
+    await pruneCvPdfs();
     revalidatePath(`/offres/${parsed.data.offerId}`);
     revalidatePath("/cv");
     return {};

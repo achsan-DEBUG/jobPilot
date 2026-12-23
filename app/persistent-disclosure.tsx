@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, faChevronDown } from "./fa-icons";
 
-type Panel = "offer-description" | "offer-analysis" | "offer-notes" | "offer-cvs" | "cv-comparison";
+type Panel =
+  "offer-description" | "offer-analysis" | "offer-notes" | "offer-cvs" | "cv-comparison" | "cv-pdf";
 
 export function PersistentDisclosure({
   panel,

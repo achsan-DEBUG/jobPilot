@@ -1,7 +1,9 @@
 # JobPilot
 
 JobPilot est une application locale pour suivre ses candidatures, gérer ses CV LaTeX et comparer une
-offre à son CV avec Ollama.
+offre à son CV avec Ollama. Les versions enregistrées peuvent être compilées côté serveur, affichées
+dans le navigateur avec PDF.js et téléchargées en PDF après
+[préparation de MiKTeX](doc/setup.md#préparer-le-moteur-pdf-windows).
 
 ## Démarrage rapide
 
@@ -20,8 +22,9 @@ aussi [Ollama et un modèle installé](doc/ollama.md).
 ## Données
 
 Les offres, leur suivi, les analyses et les versions de CV sont enregistrés dans la base SQLite
-locale `prisma/jobpilot.db`. Le dossier `data/CV/` peut contenir des fichiers source de CV ; ils ne
-sont pas importés automatiquement. Sauvegardez vos données personnelles en lieu sûr.
+locale `prisma/jobpilot.db`, ainsi que les PDF générés et leur état de cohérence. Le dossier
+`data/CV/` peut contenir des fichiers source de CV ; ils ne sont pas importés automatiquement.
+Sauvegardez vos données personnelles en lieu sûr.
 
 ## Documentation
 
