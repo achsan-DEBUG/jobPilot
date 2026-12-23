@@ -72,8 +72,8 @@ Test files use Node.js's built-in test API.
 - Reuse the Tailwind utilities and shared styles already established in `app/globals.css`.
 - Keep semantic HTML, labels, keyboard access, visible focus, and reduced-motion behavior in mind
   for browser UI.
-- See [design philosophy](skills/design-philosophy/SKILL.md) and
-  [CSS layout guidance](skills/ux-css-layout/SKILL.md) for reusable visual principles.
+- See [design philosophy](./instructions/design-philosophy.instructions.md) for reusable visual
+  principles.
 
 ## Git workflow
 
@@ -85,3 +85,10 @@ they are present in the repository.
 
 Use American English for technical prose. Keep user-facing copy in French when following the
 existing application language.
+
+## Response style
+
+- Be concise.
+- No filler, pleasantries, repetition, or padding.
+- State factual information only.
+- Use short bullet points.

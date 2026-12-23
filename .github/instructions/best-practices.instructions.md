@@ -44,3 +44,9 @@ applyTo: "app/**,lib/**,extension/**"
   prompts, credentials, or other personal data.
 - Show actionable validation errors using the established form or API response pattern.
 - Do not swallow unexpected errors or replace them with a generic success result.
+
+## Documentation
+
+- Document every function, type, class, interface, and variable.
+- In JavaScript and TypeScript, use JSDoc.
+- In other languages, use that language's conventional documentation comments.
