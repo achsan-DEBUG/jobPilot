@@ -75,7 +75,7 @@ const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__offerCvDb;",
   "@/lib/generate-cv-ollama":
     "export const generateCv = (...args) => globalThis.__offerCvGenerator.generate(...args);",
-  "@/lib/logger": "export const logger = { error() {} };",
+  "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
   "@/lib/cv-render": "export async function pruneCvPdfs() {}",
   "next/cache": "export function revalidatePath() {}",
 };

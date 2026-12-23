@@ -12,7 +12,7 @@ const mocks: Record<string, string> = {
       if (source === "unexpected") throw new Error("synthetic-private-marker");
       return \`### \${source}\`;
     }`,
-  "@/lib/logger": "export const logger = { warn() {}, error() {} };",
+  "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
 };
 
 registerHooks({

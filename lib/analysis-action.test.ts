@@ -20,7 +20,8 @@ const mocks: Record<string, string> = {
   `,
   "next/navigation": "export function redirect(url) { throw new Error(url); }",
   "next/cache": "export function revalidatePath() {}",
-  "@/lib/logger": "export const logger = { info() {}, error() {} };",
+  "@/lib/logger":
+    "export const logger = { info() {}, debug() {}, trace() {}, warn() {}, error() {} };",
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {

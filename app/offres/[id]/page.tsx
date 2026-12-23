@@ -34,6 +34,7 @@ export default async function Offre({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; analyse?: string; erreur?: string; modifier?: string }>;
 }) {
+  logger.debug("Chargement de la page de détail d’une offre.");
   const id = Number((await params).id),
     { ok, analyse, erreur, modifier } = await searchParams;
   const [o, masterCv] = await Promise.all([
@@ -47,7 +48,13 @@ export default async function Offre({
         })
       : null,
     db.cVVersion.findFirst({ where: { isMaster: true }, select: { id: true } }),
-  ]);
+  ]).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement du détail d’une offre.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
 
   if (!o) notFound();
 
@@ -56,8 +63,8 @@ export default async function Offre({
   try {
     const parsed = JSON.parse(o.analysis ?? "null");
     a = Analysis.safeParse(parsed).data;
-  } catch (error) {
-    logger.warn("Impossible de lire l'analyse enregistrée :", error);
+  } catch {
+    logger.warn("Impossible de lire l’analyse enregistrée.");
   }
 
   if (modifier || (erreur && !o.description))

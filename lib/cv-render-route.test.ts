@@ -8,7 +8,7 @@ const state = { requests: 0, after: 0 };
 Object.defineProperty(globalThis, "__pdfRoute", { value: state });
 const mocks: Record<string, string> = {
   "next/server": "export function after() { globalThis.__pdfRoute.after++; }",
-  "@/lib/logger": "export const logger = { warn() {}, error() {} };",
+  "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
   "@/lib/cv-render": `export async function requestCvPdf(id) {
       globalThis.__pdfRoute.requests++; return id === 999 ? null : { run: async () => {} };
     }

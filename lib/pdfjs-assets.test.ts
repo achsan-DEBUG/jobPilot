@@ -10,7 +10,10 @@ registerHooks({
       return nextResolve("data:text/javascript,export const version = 'test-version'", context);
     }
     if (specifier === "@/lib/logger") {
-      return nextResolve("data:text/javascript,export const logger = { error() {} }", context);
+      return nextResolve(
+        "data:text/javascript,export const logger = { debug() {}, trace() {}, error() {} }",
+        context,
+      );
     }
     return nextResolve(specifier, context);
   },

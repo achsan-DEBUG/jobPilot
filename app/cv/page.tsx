@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { importMaster } from "./actions";
 import { SubmitButton } from "../submit-button";
 import { Icon, faArrowRight, faCircleCheck, faCircleExclamation, faUpload } from "../fa-icons";
@@ -7,10 +8,17 @@ import { Icon, faArrowRight, faCircleCheck, faCircleExclamation, faUpload } from
 export const dynamic = "force-dynamic";
 
 export default async function CV({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
+  logger.debug("Chargement de la liste des versions de CV.");
   const [list, { erreur }] = await Promise.all([
     db.cVVersion.findMany({ orderBy: { createdAt: "desc" }, include: { offer: true } }),
     searchParams,
-  ]);
+  ]).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement des versions de CV.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
   const master = list.find((v) => v.isMaster);
 
   return (

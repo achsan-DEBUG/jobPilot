@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { StatusBadge } from "./status-badge";
 import { ScoreBadge } from "./score";
 import {
@@ -14,10 +15,19 @@ import {
 } from "./fa-icons";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
-  const all = await db.jobOffer.findMany({
-    orderBy: { createdAt: "desc" },
-    include: { history: true },
-  });
+  logger.debug("Chargement du tableau de bord.");
+  const all = await db.jobOffer
+    .findMany({
+      orderBy: { createdAt: "desc" },
+      include: { history: true },
+    })
+    .catch((error: unknown) => {
+      logger.error(
+        "Échec du chargement du tableau de bord.",
+        error instanceof Error ? error.name : "unknown",
+      );
+      throw error;
+    });
   const reached = (s: string[]) =>
     all.filter((o) => o.history.some((h) => s.includes(h.status))).length;
   const sent = all.filter((o) => o.appliedAt);

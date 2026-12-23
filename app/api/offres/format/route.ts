@@ -6,6 +6,7 @@ import { logger } from "@/lib/logger";
 import { OllamaError } from "@/lib/ollama-client";
 
 export async function POST(request: Request) {
+  logger.debug("Demande de mise en forme d’une description d’offre.");
   const origin = request.headers.get("origin");
   // Next.js can construct request.url with an internal hostname instead of the browser's host.
   const host =
@@ -23,8 +24,22 @@ export async function POST(request: Request) {
       description: z.string().min(1).max(DESCRIPTION_LIMIT),
     })
     .safeParse(body);
-  if (!parsed.success) return Response.json({ error: "Description invalide." }, { status: 400 });
-  if (!(await db.jobOffer.findUnique({ where: { id: parsed.data.id }, select: { id: true } }))) {
+  if (!parsed.success) {
+    logger.warn("Mise en forme d’offre refusée : données invalides.");
+    return Response.json({ error: "Description invalide." }, { status: 400 });
+  }
+  if (
+    !(await db.jobOffer
+      .findUnique({ where: { id: parsed.data.id }, select: { id: true } })
+      .catch((error: unknown) => {
+        logger.error(
+          "Échec de la vérification de l’offre pour la mise en forme.",
+          error instanceof Error ? error.name : "unknown",
+        );
+        throw error;
+      }))
+  ) {
+    logger.warn("Mise en forme d’offre refusée : offre introuvable.");
     return Response.json({ error: "Offre introuvable." }, { status: 404 });
   }
   try {
@@ -33,7 +48,11 @@ export async function POST(request: Request) {
   } catch (error) {
     logger.error(
       "Échec de la mise en forme de la description.",
-      error instanceof OllamaError ? error.message : "",
+      error instanceof OllamaError
+        ? "OllamaError"
+        : error instanceof Error
+          ? error.name
+          : "unknown",
     );
     return Response.json(
       {

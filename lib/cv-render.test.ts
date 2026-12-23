@@ -46,7 +46,7 @@ Object.defineProperty(globalThis, "__cvPdfDatabase", { value: database });
 Object.defineProperty(globalThis, "__cvPdfRuntime", { value: runtime });
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__cvPdfDatabase;",
-  "@/lib/logger": "export const logger = { error() {}, warn() {} };",
+  "@/lib/logger": "export const logger = { debug() {}, trace() {}, error() {}, warn() {} };",
   "@/lib/cv-render-process": `export const getRenderer = () => globalThis.__cvPdfRuntime.get();
     export async function compilePdf() { globalThis.__cvPdfRuntime.calls++; return globalThis.__cvPdfRuntime.render(); }`,
 };

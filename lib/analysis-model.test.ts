@@ -71,6 +71,7 @@ test("loads analyses saved before model metadata existed", () => {
 test("rejects partial and malformed analyses without fabricating a score or logging content", async (t) => {
   const trace = t.mock.method(logger, "trace", () => undefined);
   const warn = t.mock.method(logger, "warn", () => undefined);
+  const debug = t.mock.method(logger, "debug", () => undefined);
   const sensitive = "synthetic-private-marker";
   const mocked = t.mock.method(globalThis, "fetch");
   for (const content of ['{"score": 42}', sensitive, JSON.stringify({ ...analysis, score: -1 })]) {
@@ -83,6 +84,14 @@ test("rejects partial and malformed analyses without fabricating a score or logg
     }),
   );
   assert.equal((await analyseLocalAi("offre", sensitive)).justification, sensitive);
-  assert.equal(trace.mock.callCount(), 0);
-  assert.equal(warn.mock.callCount(), 0);
+  assert.equal(warn.mock.callCount(), 3);
+  const loggedArguments = [...trace.mock.calls, ...warn.mock.calls, ...debug.mock.calls].flatMap(
+    ({ arguments: args }) => args,
+  );
+  assert.equal(
+    loggedArguments.some(
+      (argument) => typeof argument === "string" && argument.includes(sensitive),
+    ),
+    false,
+  );
 });

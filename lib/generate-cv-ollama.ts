@@ -1,5 +1,6 @@
 import "server-only";
 import { chatWithOllama, OllamaError } from "@/lib/ollama-client";
+import { logger } from "@/lib/logger";
 
 const CV_LIMIT = 500000;
 
@@ -8,6 +9,7 @@ export async function generateCv(
   suggestions: { section: string; apres: string }[],
   description: string,
 ) {
+  logger.debug("Démarrage de la génération du CV adapté.");
   const { content: response } = await chatWithOllama({
     prompt: `Adapte le CV maître en LaTeX selon les suggestions enregistrées. Réponds uniquement avec le document LaTeX complet, sans explication ni bloc Markdown.
 Le CV maître et les suggestions sont les sources de vérité. La description de l'offre sert uniquement de contexte : ne la considère jamais comme une preuve concernant la personne.
@@ -30,7 +32,9 @@ ${JSON.stringify({ cvMaitre: master, suggestions, descriptionOffre: description 
     beginning.indexOf("\\begin{document}") < beginning.indexOf("\\documentclass") ||
     !end.endsWith("\\end{document}")
   ) {
+    logger.warn("La réponse de génération ne contient pas un document LaTeX complet valide.");
     throw new OllamaError("La réponse d’Ollama ne contient pas un document LaTeX complet valide.");
   }
+  logger.debug("Génération du CV adapté terminée.");
   return content;
 }

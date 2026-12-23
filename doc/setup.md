@@ -36,8 +36,8 @@ et [Gemini](gemini.md) pour l'état et la configuration des moteurs IA.
 Les variables de `.env.local`, proposées dans [`.env.example`](../.env.example), sont :
 
 - `LOG_LEVEL` : niveau des journaux serveur (`ERROR`, `WARN`, `INFO`, `DEBUG` ou `TRACE`). Par
-  défaut : `INFO`. Une valeur invalide provoque une erreur. Réservez `TRACE` aux diagnostics
-  temporaires : il peut exposer des prompts, des réponses IA et des données personnelles.
+  défaut : `DEBUG`. Une valeur invalide provoque une erreur. `TRACE` décrit les étapes secondaires
+  sans journaliser les CV, les offres ni les prompts ; réservez-le aux diagnostics temporaires.
 - `OLLAMA_MODEL` : nom exact du modèle local installé, utilisé pour l'analyse des offres. Par défaut
   : `qwen3.5:9b`. Consultez le guide [Ollama](ollama.md) pour le choix du modèle.
 - `OLLAMA_BASE_URL` : présente dans le fichier d'exemple mais non utilisée actuellement.
