@@ -1,10 +1,7 @@
-import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
 import { logger } from "@/lib/logger";
-import { StatusBadge } from "./status-badge";
-import { ScoreBadge } from "./score";
+import Link from "next/link";
 import {
-  Icon,
   faArrowRight,
   faBriefcase,
   faChartLine,
@@ -12,7 +9,10 @@ import {
   faComments,
   faPaperPlane,
   faPlus,
+  Icon,
 } from "./fa-icons";
+import { ScoreBadge } from "./score";
+import { StatusBadge } from "./status-badge";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   logger.debug("Chargement du tableau de bord.");

@@ -80,11 +80,7 @@ export default async function Version({
         </a>
       </header>
 
-      <PersistentDisclosure
-        panel="cv-pdf"
-        summary={<h2>Aperçu et téléchargement PDF</h2>}
-        defaultOpen
-      >
+      <PersistentDisclosure panel="cv-pdf" summary={<h2>Aperçu</h2>} defaultOpen>
         <PdfPanel id={v.id} />
       </PersistentDisclosure>
 

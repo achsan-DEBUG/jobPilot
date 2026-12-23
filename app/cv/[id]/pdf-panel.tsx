@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { renderStatusSchema, type RenderStatus } from "@/lib/cv-render-model";
-import { Icon, faDownload, faEye, faSpinner } from "../../fa-icons";
+import { Icon, faDownload, faEye, faFilePdf, faSpinner } from "../../fa-icons";
 
 const PdfViewer = dynamic(() => import("./pdf-viewer").then((module) => module.PdfViewer), {
   ssr: false,
@@ -97,7 +97,7 @@ export function PdfPanel({ id }: { id: number }) {
           onClick={generate}
         >
           <Icon
-            icon={pending ? faSpinner : faEye}
+            icon={pending ? faSpinner : faFilePdf}
             spinPulse={pending}
             className="motion-reduce:!animate-none"
             aria-hidden="true"
