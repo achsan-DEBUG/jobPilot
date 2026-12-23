@@ -23,6 +23,7 @@ const metadata = {
 } as const;
 
 function isRunning(pid: number): boolean {
+  logger.trace("Vérification de l’existence du processus de rendu.");
   try {
     process.kill(pid, 0);
     return true;
@@ -33,6 +34,7 @@ function isRunning(pid: number): boolean {
 }
 
 async function recover(key: string) {
+  logger.trace("Récupération de l’état d’un rendu PDF.");
   const record = await db.cVRender.findUniqueOrThrow({ where: { key }, select: metadata });
   if (
     (record.state === "pending" || record.state === "rendering") &&
@@ -53,6 +55,7 @@ async function recover(key: string) {
 }
 
 export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
+  logger.debug("Lecture de l’état du PDF du CV.");
   const cv = await db.cVVersion.findUnique({
     where: { id },
     select: { content: true },
@@ -71,6 +74,7 @@ export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
     renderer = await getRenderer();
   } catch (error) {
     if (!(error instanceof CvRenderError)) throw error;
+    logger.warn("Moteur de rendu PDF indisponible pour la lecture de l’état.");
     return {
       state: "unavailable",
       generatedAt: previous?.generatedAt?.toISOString() ?? null,
@@ -113,6 +117,7 @@ export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
 export async function requestCvPdf(id: number): Promise<{
   run: (() => Promise<void>) | null;
 } | null> {
+  logger.debug("Demande de génération du PDF du CV.");
   const cv = await db.cVVersion.findUnique({ where: { id }, select: { content: true } });
   if (!cv) return null;
   validateSource(cv.content);
@@ -139,11 +144,16 @@ export async function requestCvPdf(id: number): Promise<{
     where: { key, state: "pending", owner: null },
     data: { owner, deadline: new Date(Date.now() + (RENDER_TIMEOUT_SECONDS + 60) * 1000) },
   });
-  if (!claim.count) return { run: null };
+  if (!claim.count) {
+    logger.trace("Un autre processus possède déjà la demande de rendu PDF.");
+    return { run: null };
+  }
+  logger.trace("Demande de rendu PDF réservée.");
   return { run: () => renderClaim(key, owner, cv.content, renderer) };
 }
 
 async function renderClaim(key: string, owner: string, source: string, renderer: Renderer) {
+  logger.trace("Exécution de la tâche de rendu PDF réservée.");
   if (!canTransition("pending", "rendering")) throw new Error("Invalid compilation transition.");
   const started = await db.cVRender.updateMany({
     where: { key, owner, state: "pending" },
@@ -174,6 +184,7 @@ async function renderClaim(key: string, owner: string, source: string, renderer:
         error: null,
       },
     });
+    logger.debug("Génération PDF du CV terminée.");
   } catch (error) {
     logger.error(
       "Échec de la génération PDF du CV.",
@@ -196,6 +207,7 @@ async function renderClaim(key: string, owner: string, source: string, renderer:
 }
 
 export async function savedCvPdf(id: number) {
+  logger.debug("Lecture du PDF enregistré du CV.");
   const cv = await db.cVVersion.findUnique({ where: { id }, select: { content: true } });
   if (!cv) return null;
   try {
@@ -207,6 +219,7 @@ export async function savedCvPdf(id: number) {
     if (matching?.pdf) return matching;
   } catch (error) {
     if (!(error instanceof CvRenderError)) throw error;
+    logger.warn("Moteur de rendu PDF indisponible ; recherche d’un PDF enregistré antérieur.");
   }
   return db.cVRender.findFirst({
     where: {
@@ -219,6 +232,7 @@ export async function savedCvPdf(id: number) {
 }
 
 export async function pruneCvPdfs() {
+  logger.debug("Nettoyage des PDF de CV orphelins.");
   const cvs = await db.cVVersion.findMany({ select: { content: true } });
   const hashes = [...new Set(cvs.map((cv) => sourceHash(cv.content)))];
   await db.cVRender.deleteMany({
@@ -229,4 +243,5 @@ export async function pruneCvPdfs() {
       owner: null,
     },
   });
+  logger.trace("Nettoyage des PDF de CV orphelins terminé.");
 }

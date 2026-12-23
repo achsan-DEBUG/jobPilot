@@ -6,6 +6,7 @@ import { logger } from "@/lib/logger";
 export const runtime = "nodejs";
 
 export async function GET(_: Request, { params }: { params: Promise<{ asset: string[] }> }) {
+  logger.debug("Lecture d’une ressource statique PDF.js.");
   const [requestedVersion, directory, filename, ...rest] = (await params).asset;
   if (
     requestedVersion !== version ||
@@ -49,7 +50,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ asset: str
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
       return new Response("Introuvable", { status: 404 });
-    logger.error("Impossible de lire une ressource PDF.js.");
+    logger.error(
+      "Impossible de lire une ressource PDF.js.",
+      error instanceof Error ? error.name : "unknown",
+    );
     return new Response("Ressource indisponible", { status: 500 });
   }
 }

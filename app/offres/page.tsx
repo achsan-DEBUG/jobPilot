@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { OfferForm } from "./form";
 import { StatusBadge } from "../status-badge";
 import { ScoreBadge } from "../score";
@@ -18,20 +19,29 @@ export default async function Offres({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  logger.debug("Chargement de la liste des offres.");
   const { q = "", statut = "", tri = "date", vue = "", ajouter, erreur } = await searchParams;
   const term = q.trim();
-  const offers = await db.jobOffer.findMany({
-    where: {
-      status: statut || undefined,
-      OR: [{ title: { contains: term } }, { company: { contains: term } }],
-    },
-    orderBy:
-      tri === "score"
-        ? { score: "desc" }
-        : tri === "entreprise"
-          ? { company: "asc" }
-          : { createdAt: "desc" },
-  });
+  const offers = await db.jobOffer
+    .findMany({
+      where: {
+        status: statut || undefined,
+        OR: [{ title: { contains: term } }, { company: { contains: term } }],
+      },
+      orderBy:
+        tri === "score"
+          ? { score: "desc" }
+          : tri === "entreprise"
+            ? { company: "asc" }
+            : { createdAt: "desc" },
+    })
+    .catch((error: unknown) => {
+      logger.error(
+        "Échec du chargement de la liste des offres.",
+        error instanceof Error ? error.name : "unknown",
+      );
+      throw error;
+    });
   const kanban = vue === "kanban";
 
   const offerCard = (o: (typeof offers)[number]) => (

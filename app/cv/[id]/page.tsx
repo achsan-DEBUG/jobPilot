@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { alignDiff, diffLines } from "@/lib/cv-diff";
 import { newVersion, removeVersion } from "../actions";
 import { SubmitButton } from "../../submit-button";
@@ -18,14 +19,31 @@ export default async function Version({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ avec?: string }>;
 }) {
+  logger.debug("Chargement du détail d’une version de CV.");
   const id = Number((await params).id),
     other = Number((await searchParams).avec);
-  const all = await db.cVVersion.findMany({ orderBy: { createdAt: "desc" } });
+  const all = await db.cVVersion
+    .findMany({ orderBy: { createdAt: "desc" } })
+    .catch((error: unknown) => {
+      logger.error(
+        "Échec du chargement des versions de CV.",
+        error instanceof Error ? error.name : "unknown",
+      );
+      throw error;
+    });
   const v = all.find((x) => x.id === id);
   if (!v) notFound();
   const ref = all.find((x) => x.id === other);
   const differences = ref ? diffLines(ref.content.split(/\r?\n/), v.content.split(/\r?\n/)) : [];
-  const offers = await db.jobOffer.findMany({ orderBy: { createdAt: "desc" } });
+  const offers = await db.jobOffer
+    .findMany({ orderBy: { createdAt: "desc" } })
+    .catch((error: unknown) => {
+      logger.error(
+        "Échec du chargement des offres associées aux CV.",
+        error instanceof Error ? error.name : "unknown",
+      );
+      throw error;
+    });
   const relatedOffer = offers.find((o) => o.id === v.offerId);
   return (
     <div className="mx-auto max-w-5xl space-y-7">

@@ -10,6 +10,7 @@ export async function analyseLocalAi(
   offer: string,
   profile: string,
 ): Promise<z.infer<typeof Analysis>> {
+  logger.debug("Démarrage de l’analyse Local AI.");
   const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
 
 Règles :
@@ -30,15 +31,17 @@ ${offer}
 ${profile}
 </profil>`;
 
-  logger.info(`🤖 Analyse Local AI avec modèle : ${localAiModel}...`);
+  logger.trace("Appel du modèle Local AI : %s.", localAiModel);
 
   const { content, model } = await chatWithOllama({ prompt, format: "json" });
   let parsed: z.infer<typeof Analysis>;
   try {
+    logger.trace("Validation de la réponse d’analyse Local AI.");
     const json = content.replace(/^```json\s*\n([\s\S]*?)\n```\s*$/i, "$1");
     parsed = { ...Analysis.omit({ model: true }).parse(JSON.parse(json)), model };
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError) {
+      logger.warn("La réponse Local AI ne respecte pas le schéma attendu.");
       throw new OllamaError(
         "La réponse d’Ollama ne contient pas une analyse valide. Relancez l’analyse.",
         { cause: error },
@@ -46,7 +49,7 @@ ${profile}
     }
     throw error;
   }
-  logger.info("Analyse Local AI réussie.");
+  logger.debug("Analyse Local AI terminée.");
   return parsed;
 }
 

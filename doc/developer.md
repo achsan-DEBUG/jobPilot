@@ -94,8 +94,9 @@ par cette fonctionnalité.
 ## Journaux
 
 Configurez `LOG_LEVEL` dans `.env.local` : `ERROR`, `WARN`, `INFO`, `DEBUG` ou `TRACE`. La valeur
-par défaut est `INFO` ; redémarrez le serveur après modification. `TRACE` peut exposer des prompts
-et des réponses contenant des données personnelles : réservez-le à un diagnostic temporaire.
+par défaut est `DEBUG` ; redémarrez le serveur après modification. Les messages `TRACE` décrivent
+les étapes secondaires sans inclure de CV, d’offre ni de prompt ; réservez ce niveau à un diagnostic
+temporaire.
 
 ## Rendu PDF des CV
 

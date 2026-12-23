@@ -12,6 +12,7 @@ interface Context {
 }
 
 async function cvId(context: Context) {
+  logger.trace("Validation de l’identifiant de CV pour la route PDF.");
   return z.coerce
     .number()
     .int()
@@ -20,6 +21,7 @@ async function cvId(context: Context) {
 }
 
 export async function GET(request: Request, context: Context) {
+  logger.debug("Lecture du PDF ou de son état.");
   const id = await cvId(context);
   if (!id.success)
     return Response.json({ error: "Identifiant de CV invalide." }, { status: 400, headers });
@@ -45,13 +47,17 @@ export async function GET(request: Request, context: Context) {
         "Content-Disposition": `${disposition}; filename="cv-${id.data}.pdf"`,
       },
     });
-  } catch {
-    logger.error("Impossible de lire le PDF du CV.");
+  } catch (error) {
+    logger.error(
+      "Impossible de lire le PDF du CV.",
+      error instanceof Error ? error.name : "unknown",
+    );
     return Response.json({ error: "Lecture du PDF impossible." }, { status: 500, headers });
   }
 }
 
 export async function POST(request: Request, context: Context) {
+  logger.debug("Demande API de génération PDF du CV.");
   const origin = request.headers.get("origin");
   const host =
     request.headers.get("x-forwarded-host") ??
@@ -66,13 +72,20 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Identifiant de CV invalide." }, { status: 400, headers });
   try {
     const result = await requestCvPdf(id.data);
-    if (!result) return Response.json({ error: "CV introuvable." }, { status: 404, headers });
+    if (!result) {
+      logger.warn("Génération PDF refusée : CV introuvable.");
+      return Response.json({ error: "CV introuvable." }, { status: 404, headers });
+    }
     if (result.run) after(result.run);
     return Response.json({ accepted: true }, { status: 202, headers });
   } catch (error) {
     logger.error(
       "Impossible de démarrer la génération PDF.",
-      error instanceof CvRenderError ? error.category : "unexpected",
+      error instanceof CvRenderError
+        ? error.category
+        : error instanceof Error
+          ? error.name
+          : "unknown",
     );
     return Response.json(
       {
