@@ -1,82 +1,36 @@
-# JobPilot - Gestionnaire de candidatures intelligent
+# JobPilot
 
-Dans le terminal VS Code, depuis le dossier JobPilot :
+JobPilot est une application locale pour suivre ses candidatures, gérer ses CV LaTeX et comparer une
+offre à son CV avec Ollama. Les versions enregistrées peuvent être compilées côté serveur, affichées
+dans le navigateur avec PDF.js et téléchargées en PDF après
+[préparation de MiKTeX](doc/setup.md#préparer-le-moteur-pdf-windows).
 
-    npm install
-    copy .env.example .env.local
-    npm run setup
-    npm run dev
+## Démarrage rapide
 
-Ouvrir http://127.0.0.1:3000.
-
-## Qualité du code
-
-ESLint nécessite Node.js 20.19+, 22.13+ ou 24+.
-
-- `npm run lint` : vérifier le code avec ESLint.
-- `npm run format:check` : vérifier le formatage avec Prettier.
-- `npm run format` : appliquer le formatage Prettier.
-
-VS Code recommande les extensions ESLint, Prettier et EditorConfig et formate les fichiers à
-l'enregistrement.
-
-## Logs backend
-
-Configurer `LOG_LEVEL=INFO` dans `.env.local`, puis redémarrer le serveur. Les niveaux disponibles
-sont `ERROR`, `WARN`, `INFO` (par défaut), `DEBUG` et `TRACE`. Le niveau choisi inclut les niveaux
-moins verbeux : `INFO` affiche également `ERROR` et `WARN`. Une valeur invalide provoque une erreur
-explicite.
-
-Utiliser `logger` de `lib/logger.ts` côté serveur avec les méthodes `error`, `warn`, `info`, `debug`
-et `trace`. Les arguments et substitutions (`%s`, `%d`, objets, erreurs, etc.) suivent le
-comportement de `console.log`. Format : `[2026-12-12T19:30:50] [INFO] message`, avec le niveau
-coloré en ANSI. Couleurs : `ERROR` rouge, `WARN` orange (terminal compatible 256 couleurs), `INFO`
-bleu, `DEBUG` gris clair et `TRACE` gris foncé. La date est en UTC, à la seconde, sans suffixe de
-fuseau horaire. Les erreurs sont écrites sur stderr, les autres logs sur stdout sauf `WARN`,
-également écrit sur stderr.
-
-`TRACE` affiche les prompts et extraits de réponses IA, qui peuvent contenir des données
-personnelles ; ne l'activer que pour le diagnostic.
-
-## 🤖 Configuration de l'IA - Option Gratuite (Recommandée)
-
-### Mode 1 : Local AI avec Ollama
-
-**Installation :**
+Avec Node.js 26 et npm installés, depuis le dossier du projet dans PowerShell :
 
 ```powershell
-ollama pull qwen3.5:9b          # Télécharge le modèle (8-10 min la première fois)
+npm ci
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm run setup
+npm run dev
 ```
 
-Configurez `OLLAMA_MODEL` dans `.env.local` avec le nom du modèle installé (par défaut
-`qwen3.5:9b`), puis redémarrez l'application :
+Ouvrez <http://127.0.0.1:3000>. Le fichier `.env.local` existant est conservé. L'analyse nécessite
+aussi [Ollama et un modèle installé](doc/ollama.md).
 
-    npm run dev
+## Données
 
-Le modèle configuré est affiché sur la page de l'offre. Chaque nouvelle analyse enregistre aussi le
-modèle utilisé ; pour les analyses existantes, ce modèle reste inconnu jusqu'à leur actualisation.
+Les offres, leur suivi, les analyses et les versions de CV sont enregistrés dans la base SQLite
+locale `prisma/jobpilot.db`, ainsi que les PDF générés et leur état de cohérence. Le dossier
+`data/CV/` peut contenir des fichiers source de CV ; ils ne sont pas importés automatiquement.
+Sauvegardez vos données personnelles en lieu sûr.
 
-### 🌐 Fonctionne avec le Greasemonkey - Stockage Autonome !
+## Documentation
 
-Le script `jobpilot.user.js` fonctionne **même sans l'application lancée** :
-
-- ✅ Stocke les offres dans IndexedDB (navigateur)
-- ✅ Sauvegarde dans fichier local (`extension/offers/offres.json`)
-- ✅ Visualisez vos offres via `extension/offers-viewer.html`
-- ✅ Compatible avec n'importe quel site de recrutement !
-
-Voir [`INSTALL-MISTRAL.md`](./INSTALL-MISTRAL.md) pour installation du Greasemonkey.
-
-### Mode 2 : Google Gemini Cloud (optionnel - payant après usage gratuit)
-
-Obtenez une clé sur https://aistudio.google.com/api-keys et collez dans `.env.local`. ⚠️ Attention :
-vos données sont utilisées par Google pour entraîner leurs modèles.
-
----
-
-## 📖 Documentation complète
-
-- [`INSTALL-QWEN.md`](./INSTALL-QWEN.md) → Installation Greasemonkey + Greasyfork + guide complet
-  (inclut configuration Qwen autonome)
-- [`Ollama-Setup.md`](./Ollama-Setup.md) → Configuration Ollama pas à pas
-- [`SUMMARY-QWEN.md`](./SUMMARY-QWEN.md) → Résumé configuration finale Qwen
+- [Installation et démarrage](doc/setup.md)
+- [Configuration d'Ollama](doc/ollama.md)
+- [État de l'intégration Gemini](doc/gemini.md)
+- [Installation du script Tampermonkey](doc/tampermonkey.md)
+- [Guide utilisateur](doc/user-guide.md)
+- [Guide développeur](doc/developer.md)

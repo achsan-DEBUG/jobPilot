@@ -43,7 +43,6 @@ applyTo: "app/**,lib/**,extension/**"
 - Follow the repository's Prettier configuration; do not manually enforce a conflicting quote or
   wrapping style.
 - Add comments only when they explain a non-obvious constraint, side effect, or workaround.
-- Add JSDoc when it clarifies a non-obvious public module contract; do not require boilerplate on
-  every declaration.
+- Document every function, type, class, interface, and variable with JSDoc.
 - Keep functions and modules focused. Prefer a small clear implementation over arbitrary line-count
   or complexity limits.

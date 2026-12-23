@@ -1,9 +1,9 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 datasource db {
   provider = "sqlite"
-  url      = "file:./jobpilot.db"
 }
 model JobOffer {
   id        Int      @id @default(autoincrement())
@@ -43,4 +43,20 @@ model CVVersion {
   createdAt DateTime  @default(now())
   offerId   Int?
   offer     JobOffer? @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  renders   CVRender[]
+}
+model CVRender {
+  key         String   @id
+  sourceHash  String
+  fingerprint String
+  state       String   @default("pending")
+  pdf         Bytes?
+  byteCount   Int?
+  generatedAt DateTime?
+  error       String?
+  owner       String?
+  launcherPid Int?
+  deadline    DateTime?
+  createdAt   DateTime @default(now())
+  cvs         CVVersion[]
 }

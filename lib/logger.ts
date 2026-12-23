@@ -1,12 +1,12 @@
-import "server-only";
 import { format } from "node:util";
+import "server-only";
 
 const levels = {
   ERROR: { priority: 0, color: "\x1b[31m" },
   WARN: { priority: 1, color: "\x1b[38;5;208m" },
-  INFO: { priority: 2, color: "\x1b[34m" },
-  DEBUG: { priority: 3, color: "\x1b[37m" },
-  TRACE: { priority: 4, color: "\x1b[90m" },
+  INFO: { priority: 2, color: "\x1b[36m" },
+  DEBUG: { priority: 3, color: "\x1b[38;5;248m" },
+  TRACE: { priority: 4, color: "\x1b[38;5;235m" },
 } as const;
 
 export type LogLevel = keyof typeof levels;

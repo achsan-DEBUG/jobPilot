@@ -8,7 +8,7 @@ userscript can save job offers to the application.
 
 ## Tech stack
 
-- **Application:** Next.js 15 App Router, React 19, and strict TypeScript.
+- **Application:** Next.js 16 App Router, React 19, and strict TypeScript.
 - **Styling:** Tailwind CSS 4 utilities, with shared base and component styles in
   [app/globals.css](../app/globals.css).
 - **Persistence and validation:** Prisma with SQLite, and Zod at input boundaries.
@@ -43,12 +43,11 @@ Use the scripts that exist in `package.json`:
 - `npm run lint` — run ESLint.
 - `npm run format:check` — check formatting with Prettier.
 - `npm run format` — format the repository with Prettier.
-- `npx tsc --noEmit` — type-check the TypeScript project.
+- `npm run typecheck` — type-check the TypeScript project.
+- `npm test` — run the application tests.
+- `npm run test:scripts` — run the script tests.
 
-Test files use Node.js's built-in test API, but `package.json` does not define a test script or a
-verified aggregate test command. Do not claim `npm test` or a direct `node --test` run is supported
-unless the test setup is made runnable. Do not refer to compile, package, or watch scripts unless
-they are added to `package.json`.
+Test files use Node.js's built-in test API.
 
 ## Conventions
 
@@ -73,8 +72,8 @@ they are added to `package.json`.
 - Reuse the Tailwind utilities and shared styles already established in `app/globals.css`.
 - Keep semantic HTML, labels, keyboard access, visible focus, and reduced-motion behavior in mind
   for browser UI.
-- See [design philosophy](skills/design-philosophy/SKILL.md) and
-  [CSS layout guidance](skills/ux-css-layout/SKILL.md) for reusable visual principles.
+- See [design philosophy](./instructions/design-philosophy.instructions.md) for reusable visual
+  principles.
 
 ## Git workflow
 
@@ -86,3 +85,10 @@ they are present in the repository.
 
 Use American English for technical prose. Keep user-facing copy in French when following the
 existing application language.
+
+## Response style
+
+- Be concise.
+- No filler, pleasantries, repetition, or padding.
+- State factual information only.
+- Use short bullet points.

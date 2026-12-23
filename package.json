@@ -1,35 +1,58 @@
 {
   "name": "jobpilot",
   "private": true,
+  "type": "module",
   "scripts": {
-    "setup": "prisma migrate dev --name init",
+    "setup": "prisma migrate dev --name init && prisma generate",
+    "postinstall": "prisma generate",
     "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --experimental-specifier-resolution=node --conditions=react-server --test lib",
+    "test:scripts": "node --test scripts",
+    "cv:preflight": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/cv-preflight.ts",
     "format": "prettier --log-level warn --config .prettierrc.json --write .",
     "format:check": "prettier --log-level warn --config .prettierrc.json --check ."
   },
   "dependencies": {
-    "@prisma/client": "^6",
-    "next": "^15",
-    "react": "^19",
-    "react-dom": "^19",
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "next": "^16.5.2",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-breaks": "^4.0.0",
+    "remark-parse": "^11.0.0",
     "server-only": "^0.0.1",
-    "zod": "^3"
+    "unified": "^11.0.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@eslint/json": "^2.1.1",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^22",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
-    "prettier": "^3.9.10",
-    "prisma": "^6",
+    "prettier": "^3.10.3",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "typescript-eslint": "^8.72.0"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  },
+  "version": "0.1.0",
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }

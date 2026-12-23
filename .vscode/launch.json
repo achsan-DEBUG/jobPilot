@@ -1,0 +1,34 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start app (npm run dev)",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "serverReadyAction": {
+        "pattern": "(https?://127\\.0\\.0\\.1:[0-9]+)",
+        "action": "startDebugging",
+        "name": "Open app in integrated browser"
+      }
+    },
+    {
+      "name": "Open app in integrated browser",
+      "type": "editor-browser",
+      "request": "launch",
+      "url": "http://127.0.0.1:3000"
+    },
+    {
+      "name": "Run tests (npm run test)",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "test"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

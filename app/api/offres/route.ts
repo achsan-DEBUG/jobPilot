@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 const s = z
   .string()
   .trim()
@@ -13,19 +14,35 @@ const Body = z.object({
   remote: s,
   salary: s,
   description: s,
-  url: z.string().url().startsWith("http"),
+  url: z.url().refine((url) => url.startsWith("http")),
 });
 export async function POST(req: Request) {
+  logger.debug("Réception d’une offre depuis l’extension navigateur.");
   const token = process.env.JOBPILOT_TOKEN;
-  if (!token || req.headers.get("x-jobpilot-token") !== token)
+  if (!token || req.headers.get("x-jobpilot-token") !== token) {
+    logger.warn("Enregistrement d’offre API refusé : jeton absent ou invalide.");
     return Response.json({ error: "Jeton JobPilot absent ou incorrect." }, { status: 401 });
+  }
   const p = Body.safeParse(await req.json().catch(() => null));
-  if (!p.success)
+  if (!p.success) {
+    logger.warn("Enregistrement d’offre API refusé : données invalides.");
     return Response.json({ error: "Intitulé, entreprise ou URL manquant." }, { status: 400 });
-  if (await db.jobOffer.findUnique({ where: { url: p.data.url } }))
-    return Response.json({ error: "Offre déjà enregistrée." }, { status: 409 });
-  const o = await db.jobOffer.create({
-    data: { ...p.data, history: { create: { status: "À analyser" } } },
-  });
-  return Response.json({ id: o.id }, { status: 201 });
+  }
+  try {
+    if (await db.jobOffer.findUnique({ where: { url: p.data.url } })) {
+      logger.warn("Enregistrement d’offre API refusé : offre déjà enregistrée.");
+      return Response.json({ error: "Offre déjà enregistrée." }, { status: 409 });
+    }
+    const o = await db.jobOffer.create({
+      data: { ...p.data, history: { create: { status: "À analyser" } } },
+    });
+    logger.debug("Enregistrement d’offre API terminé.");
+    return Response.json({ id: o.id }, { status: 201 });
+  } catch (error) {
+    logger.error(
+      "Échec de l’enregistrement d’une offre reçue par API.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  }
 }

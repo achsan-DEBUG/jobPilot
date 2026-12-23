@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+const mocks: Record<string, string> = {
+  "@/lib/db": "export const db = { jobOffer: { findUnique: async () => ({ id: 1 }) } };",
+  "@/lib/format-offer-ollama": `import { OllamaError } from "@/lib/ollama-client";
+    export async function formatOffer(source) {
+      if (source === "timeout") throw new OllamaError("Le délai de réponse d’Ollama est dépassé.");
+      if (source === "unexpected") throw new Error("synthetic-private-marker");
+      return \`### \${source}\`;
+    }`,
+  "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
+};
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (mocks[specifier]) {
+      return nextResolve(`data:text/javascript,${encodeURIComponent(mocks[specifier])}`, context);
+    }
+    if (specifier.startsWith("@/")) {
+      return nextResolve(pathToFileURL(resolve(`${specifier.slice(2)}.ts`)).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { POST } = await import(
+  pathToFileURL(resolve("app", "api", "offres", "format", "route.ts")).href
+);
+const { db } = await import("@/lib/db");
+
+test("formats same-host requests even when Next.js uses an internal request URL", async () => {
+  const cases: Record<string, string>[] = [
+    { origin: "http://127.0.0.1:3000", host: "127.0.0.1:3000" },
+    { origin: "http://localhost:3000", host: "localhost:3000" },
+    {
+      "origin": "https://jobpilot.example",
+      "host": "localhost:3000",
+      "x-forwarded-host": "jobpilot.example",
+    },
+    { origin: "http://localhost:3000" },
+    {},
+  ];
+  for (const headers of cases) {
+    const response = await POST(
+      new Request("http://localhost:3000/api/offres/format", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ id: 1, description: "Mission" }),
+      }),
+    );
+    assert.equal(response.status, 200, JSON.stringify(headers));
+    assert.deepEqual(await response.json(), { description: "### Mission" });
+  }
+});
+
+test("rejects foreign, malformed, and wrong-port origins before accessing offers", async (t) => {
+  t.mock.method(db.jobOffer, "findUnique", async () => {
+    throw new Error("Rejected requests must not access the database or Ollama.");
+  });
+
+  for (const origin of [
+    "https://foreign.example",
+    "http://127.0.0.1:3001",
+    "null",
+    "not a URL",
+    "",
+  ]) {
+    const response = await POST(
+      new Request("http://localhost:3000/api/offres/format", {
+        method: "POST",
+        headers: { origin, "host": "127.0.0.1:3000", "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 1, description: "Mission" }),
+      }),
+    );
+    assert.equal(response.status, 403, origin);
+    assert.deepEqual(await response.json(), { error: "Origine non autorisée." });
+  }
+});
+
+test("returns safe Ollama errors and hides unexpected error details", async () => {
+  for (const [description, expected] of [
+    ["timeout", /délai de réponse/],
+    ["unexpected", /Impossible de mettre en forme/],
+  ] as const) {
+    const response = await POST(
+      new Request("http://localhost:3000/api/offres/format", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 1, description }),
+      }),
+    );
+    assert.equal(response.status, 422);
+    const result = await response.json();
+    assert.match(result.error, expected);
+    assert.doesNotMatch(result.error, /synthetic-private-marker/);
+  }
+});
