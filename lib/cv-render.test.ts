@@ -1,41 +1,37 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { test, after } from "node:test";
 import { pathToFileURL } from "node:url";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import sqlite from "@prisma/orm-sqlite/runtime";
+import { contractFromJson } from "@prisma/orm-sqlite/static";
+import type { Contract } from "../generated/prisma/contract";
+import contractJson from "../generated/prisma/contract.json" with { type: "json" };
 import { CvRenderError } from "./cv-render-model.ts";
 import { renderKey } from "./cv-render-key.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (
-      context.parentURL?.includes("/generated/prisma/") &&
-      specifier.startsWith(".") &&
-      !specifier.endsWith(".ts")
-    ) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  },
-});
-const { PrismaClient } = await import("../generated/prisma/client.ts");
 const directory = await mkdtemp(join(tmpdir(), "cv-render-db-"));
 const path = join(directory, "test.db");
-const sqlite = new DatabaseSync(path);
-const migrations = await readdir(resolve("prisma", "migrations"), { withFileTypes: true });
-for (const migration of migrations
-  .filter((item) => item.isDirectory())
-  .sort((a, b) => a.name.localeCompare(b.name))) {
-  sqlite.exec(
-    await readFile(resolve("prisma", "migrations", migration.name, "migration.sql"), "utf8"),
-  );
-}
-sqlite.close();
-const database = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: `file:${path}` }) });
+const databaseUrl = `file:${path.replaceAll("\\", "/")}`;
+execFileSync(
+  process.execPath,
+  [resolve("node_modules", "prisma", "dist", "prisma.js"), "db", "init", "--db", databaseUrl],
+  { cwd: resolve(), stdio: "pipe" },
+);
+const contract = contractFromJson<Contract>(contractJson);
+let database = sqlite({ contract, path });
+const databaseProxy = new Proxy(
+  {},
+  {
+    get(_target, property) {
+      const value = Reflect.get(database, property);
+      return typeof value === "function" ? value.bind(database) : value;
+    },
+  },
+);
 const runtime = {
   fingerprint: "environment-one",
   calls: 0,
@@ -43,7 +39,7 @@ const runtime = {
   render: async () => Buffer.from("%PDF-1.7\nsynthetic\n%%EOF"),
   get: async () => ({ fingerprint: runtime.fingerprint }),
 };
-Object.defineProperty(globalThis, "__cvPdfDatabase", { value: database });
+Object.defineProperty(globalThis, "__cvPdfDatabase", { value: databaseProxy });
 Object.defineProperty(globalThis, "__cvPdfRuntime", { value: runtime });
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__cvPdfDatabase;",
@@ -69,15 +65,13 @@ registerHooks({
 });
 const { requestCvPdf, cvPdfStatus, savedCvPdf, pruneCvPdfs } = await import("./cv-render.ts");
 after(async () => {
-  await database.$disconnect();
+  await database.close();
   await rm(directory, { recursive: true, force: true });
 });
 
 test("concurrent requests claim once, share PDFs across versions, and reuse persisted bytes", async () => {
-  const first = await database.cVVersion.create({ data: { name: "First", content: "identical" } });
-  const second = await database.cVVersion.create({
-    data: { name: "Second", content: "identical" },
-  });
+  const first = await database.orm.CVVersion.create({ name: "First", content: "identical" });
+  const second = await database.orm.CVVersion.create({ name: "Second", content: "identical" });
   const requests = await Promise.all([requestCvPdf(first.id), requestCvPdf(second.id)]);
   const jobs = requests.flatMap((request) => (request?.run ? [request.run] : []));
   assert.equal(jobs.length, 1);
@@ -87,21 +81,23 @@ test("concurrent requests claim once, share PDFs across versions, and reuse pers
   assert.equal((await cvPdfStatus(first.id))?.state, "ready");
   assert.deepEqual((await savedCvPdf(first.id))?.pdf, (await savedCvPdf(second.id))?.pdf);
   assert.equal((await requestCvPdf(first.id))?.run, null);
-  await database.$disconnect();
+  await database.close();
+  database = sqlite({ contract, path });
   assert.equal((await requestCvPdf(first.id))?.run, null);
   assert.equal(runtime.calls, 1);
   assert.equal(runtime.logs.length, 1);
-  await database.cVVersion.delete({ where: { id: first.id } });
+  await database.orm.CVVersion.where({ id: first.id }).deleteFirst();
   await pruneCvPdfs();
-  assert.equal(await database.cVRender.count(), 1);
-  await database.cVVersion.delete({ where: { id: second.id } });
+  assert.equal((await database.orm.CVRender.select("key").all()).length, 1);
+  await database.orm.CVVersion.where({ id: second.id }).deleteFirst();
   await pruneCvPdfs();
-  assert.equal(await database.cVRender.count(), 0);
+  assert.equal((await database.orm.CVRender.select("key").all()).length, 0);
 });
 
 test("changed inputs become stale and failed regeneration preserves the previous download", async (t) => {
-  const cv = await database.cVVersion.create({
-    data: { name: "Changed environment", content: "source" },
+  const cv = await database.orm.CVVersion.create({
+    name: "Changed environment",
+    content: "source",
   });
 
   await (await requestCvPdf(cv.id))?.run?.();
@@ -121,8 +117,9 @@ test("changed inputs become stale and failed regeneration preserves the previous
 });
 
 test("downloads the matching current artifact even when a newer artifact uses another environment", async () => {
-  const cv = await database.cVVersion.create({
-    data: { name: "Environment change", content: "same source" },
+  const cv = await database.orm.CVVersion.create({
+    name: "Environment change",
+    content: "same source",
   });
   runtime.fingerprint = "environment-one";
   await (await requestCvPdf(cv.id))?.run?.();
@@ -143,22 +140,17 @@ test("downloads the matching current artifact even when a newer artifact uses an
 });
 
 test("recovers abandoned jobs only after their recorded launcher is no longer running", async () => {
-  const cv = await database.cVVersion.create({
-    data: { name: "Interrupted", content: "interrupted" },
-  });
+  const cv = await database.orm.CVVersion.create({ name: "Interrupted", content: "interrupted" });
   const request = await requestCvPdf(cv.id);
   assert.ok(request?.run);
   const key = renderKey(cv.content, runtime.fingerprint);
-  await database.cVRender.update({
-    where: { key },
-    data: {
-      state: "rendering",
-      deadline: new Date(0),
-      launcherPid: process.pid,
-    },
+  await database.orm.CVRender.where({ key }).updateFirst({
+    state: "rendering",
+    deadline: new Date(0),
+    launcherPid: process.pid,
   });
   assert.equal((await cvPdfStatus(cv.id))?.state, "rendering");
-  await database.cVRender.update({ where: { key }, data: { launcherPid: null } });
+  await database.orm.CVRender.where({ key }).updateFirst({ launcherPid: null });
   assert.equal((await cvPdfStatus(cv.id))?.state, "failed");
   const retry = await requestCvPdf(cv.id);
   await retry?.run?.();
@@ -167,7 +159,7 @@ test("recovers abandoned jobs only after their recorded launcher is no longer ru
 
 test("rejects missing and invalid saved sources and explicitly reports an unavailable renderer", async (t) => {
   assert.equal(await requestCvPdf(999_999), null);
-  const cv = await database.cVVersion.create({ data: { name: "Empty", content: " " } });
+  const cv = await database.orm.CVVersion.create({ name: "Empty", content: " " });
   await assert.rejects(requestCvPdf(cv.id), CvRenderError);
   t.mock.method(runtime, "get", async () => {
     throw new CvRenderError("unavailable");

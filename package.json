@@ -3,8 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "prisma migrate dev --name init && prisma generate",
-    "postinstall": "prisma generate",
+    "setup": "npm run contract:emit && prisma db init",
+    "postinstall": "npm run contract:emit",
+    "contract:emit": "prisma contract emit",
+    "db:plan": "prisma migration plan",
+    "db:migrate": "prisma db migrate",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "lint": "eslint .",
@@ -19,8 +22,11 @@
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
-    "@prisma/client": "^7.10.1",
+    "@prisma/orm-family-sql": "~8.0.1",
+    "@prisma/orm-framework": "~8.0.1",
+    "@prisma/orm-sqlite": "~8.0.1-ea.0",
+    "@prisma/orm-target-sqlite": "~8.0.1-ea.0",
+    "@prisma/orm-toolchain": "~8.0.1",
     "next": "^16.5.3",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
@@ -43,7 +49,7 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
     "prettier": "^3.10.3",
-    "prisma": "^7.10.1",
+    "prisma": "~8.0.1",
     "tailwindcss": "^4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0"
@@ -52,7 +58,5 @@
     "effect": "3.22.1"
   },
   "version": "0.1.0",
-  "allowScripts": {
-    "better-sqlite3@12.11.1": true
-  }
+  "allowScripts": {}
 }

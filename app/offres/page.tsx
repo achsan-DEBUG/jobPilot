@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db, STATUSES } from "@/lib/db";
+import { or } from "@prisma/orm-sqlite/orm-client";
 import { logger } from "@/lib/logger";
 import { OfferForm } from "./form";
 import { StatusBadge } from "../status-badge";
@@ -22,26 +23,30 @@ export default async function Offres({
   logger.debug("Chargement de la liste des offres.");
   const { q = "", statut = "", tri = "date", vue = "", ajouter, erreur } = await searchParams;
   const term = q.trim();
-  const offers = await db.jobOffer
-    .findMany({
-      where: {
-        status: statut || undefined,
-        OR: [{ title: { contains: term } }, { company: { contains: term } }],
-      },
-      orderBy:
+  const offers = await Promise.resolve(
+    db.orm.JobOffer.with((query) => statut && query.where({ status: statut }))
+      .with(
+        (query) =>
+          term &&
+          query.where((offer) =>
+            or(offer.title.like(`%${term}%`), offer.company.like(`%${term}%`)),
+          ),
+      )
+      .orderBy((offer) =>
         tri === "score"
-          ? { score: "desc" }
+          ? offer.score.desc()
           : tri === "entreprise"
-            ? { company: "asc" }
-            : { createdAt: "desc" },
-    })
-    .catch((error: unknown) => {
-      logger.error(
-        "Échec du chargement de la liste des offres.",
-        error instanceof Error ? error.name : "unknown",
-      );
-      throw error;
-    });
+            ? offer.company.asc()
+            : offer.createdAt.desc(),
+      )
+      .all(),
+  ).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement de la liste des offres.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
   const kanban = vue === "kanban";
 
   const offerCard = (o: (typeof offers)[number]) => (

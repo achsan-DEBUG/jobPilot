@@ -31,13 +31,16 @@ export async function save(_state: { error: string }, f: FormData) {
   const d = { ...p.data, url: p.data.url || null };
   if (
     d.url &&
-    (await db.jobOffer.findFirst({ where: { url: d.url, NOT: { id } } }).catch((error: unknown) => {
-      logger.error(
-        "Échec de la vérification du doublon d’offre.",
-        error instanceof Error ? error.name : "unknown",
-      );
-      throw error;
-    }))
+    (await db.orm.JobOffer.where({ url: d.url })
+      .where((offer) => offer.id.neq(id))
+      .first()
+      .catch((error: unknown) => {
+        logger.error(
+          "Échec de la vérification du doublon d’offre.",
+          error instanceof Error ? error.name : "unknown",
+        );
+        throw error;
+      }))
   ) {
     logger.warn("Enregistrement d’offre refusé : offre déjà enregistrée.");
     return { error: "Une offre avec cette URL existe déjà." };
@@ -49,8 +52,8 @@ export async function save(_state: { error: string }, f: FormData) {
   }
   const originalDescription = typeof original === "string" ? original : "";
   const o = await db
-    .$transaction(async (tx) => {
-      const old = id ? await tx.jobOffer.findUnique({ where: { id } }) : null;
+    .transaction(async (tx) => {
+      const old = id ? await tx.orm.JobOffer.where({ id }).first() : null;
       if (id && !old) return null;
       const changed = old?.status !== d.status;
       const { description, ...fields } = d;
@@ -61,16 +64,18 @@ export async function save(_state: { error: string }, f: FormData) {
         appliedAt: old?.appliedAt ?? (d.status === "Candidature envoyée" ? new Date() : null),
       };
       if (!old) {
-        return tx.jobOffer.create({
-          data: { ...data, history: { create: { status: d.status } } },
-        });
+        const created = await tx.orm.JobOffer.create(data);
+        await tx.orm.ApplicationHistory.create({ offerId: created.id, status: d.status });
+        return created;
       }
-      const updated = await tx.jobOffer.updateMany({
-        where: { id, ...(descriptionChanged ? { description: originalDescription } : {}) },
-        data,
-      });
-      if (!updated.count) return null;
-      if (changed) await tx.applicationHistory.create({ data: { offerId: id, status: d.status } });
+      const updated = await tx.orm.JobOffer.where({ id })
+        .with(
+          (offer) =>
+            descriptionChanged && offer.where((row) => row.description.eq(originalDescription)),
+        )
+        .updateAndCount(data);
+      if (!updated) return null;
+      if (changed) await tx.orm.ApplicationHistory.create({ offerId: id, status: d.status });
       return { id };
     })
     .catch((error: unknown) => {
@@ -110,11 +115,10 @@ export async function saveDescription(input: {
   }
   try {
     const { id, description, expected } = parsed.data;
-    const updated = await db.jobOffer.updateMany({
-      where: { id, description: expected },
-      data: { description },
-    });
-    if (!updated.count) {
+    const updated = await db.orm.JobOffer.where({ id })
+      .where((offer) => offer.description.eq(expected))
+      .updateAndCount({ description });
+    if (!updated) {
       logger.warn("Enregistrement de description refusé : offre absente ou description modifiée.");
       return {
         error:
@@ -133,13 +137,18 @@ export async function saveDescription(input: {
 }
 export async function remove(f: FormData) {
   logger.debug("Suppression d’une offre.");
-  await db.jobOffer.delete({ where: { id: Number(f.get("id")) } }).catch((error: unknown) => {
-    logger.error(
-      "Échec de la suppression de l’offre.",
-      error instanceof Error ? error.name : "unknown",
-    );
-    throw error;
-  });
+  await db.orm.JobOffer.where({ id: Number(f.get("id")) })
+    .deleteFirst()
+    .then((deleted) => {
+      if (!deleted) throw new Error("Offer not found.");
+    })
+    .catch((error: unknown) => {
+      logger.error(
+        "Échec de la suppression de l’offre.",
+        error instanceof Error ? error.name : "unknown",
+      );
+      throw error;
+    });
   revalidatePath("/", "layout");
   redirect("/offres");
 }
@@ -148,8 +157,8 @@ export async function runAnalysis(f: FormData) {
   const id = Number(f.get("id"));
   let error = "";
   try {
-    const o = await db.jobOffer.findUniqueOrThrow({ where: { id } });
-    const cv = await db.cVVersion.findFirst({ where: { isMaster: true } });
+    const o = await db.orm.JobOffer.where({ id }).firstOrThrow();
+    const cv = await db.orm.CVVersion.where({ isMaster: true }).first();
     const profile = cv?.content
       .replace(/(^|[^\\])%.*$/gm, "$1")
       .replace(/^[\s\S]*?\\begin\{document\}/, "")
@@ -163,11 +172,10 @@ export async function runAnalysis(f: FormData) {
       `Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`,
       profile,
     );
-    const updated = await db.jobOffer.updateMany({
-      where: { id, analysis: o.analysis },
-      data: { score: a.score, analysis: JSON.stringify(a) },
-    });
-    if (!updated.count)
+    const updated = await db.orm.JobOffer.where({ id })
+      .where((offer) => offer.analysis.eq(o.analysis))
+      .updateAndCount({ score: a.score, analysis: JSON.stringify(a) });
+    if (!updated)
       throw new Error("L’analyse a changé pendant son actualisation. Rechargez puis réessayez.");
   } catch (e) {
     logger.error(

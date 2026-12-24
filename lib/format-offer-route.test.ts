@@ -4,8 +4,17 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
+const offerQuery = {
+  select() {
+    return this;
+  },
+  first: async () => ({ id: 1 }),
+};
+const db = { orm: { JobOffer: { where: () => offerQuery } } };
+Object.defineProperty(globalThis, "__formatOfferDb", { value: db });
+
 const mocks: Record<string, string> = {
-  "@/lib/db": "export const db = { jobOffer: { findUnique: async () => ({ id: 1 }) } };",
+  "@/lib/db": "export const db = globalThis.__formatOfferDb;",
   "@/lib/format-offer-ollama": `import { OllamaError } from "@/lib/ollama-client";
     export async function formatOffer(source) {
       if (source === "timeout") throw new OllamaError("Le délai de réponse d’Ollama est dépassé.");
@@ -30,7 +39,6 @@ registerHooks({
 const { POST } = await import(
   pathToFileURL(resolve("app", "api", "offres", "format", "route.ts")).href
 );
-const { db } = await import("@/lib/db");
 
 test("formats same-host requests even when Next.js uses an internal request URL", async () => {
   const cases: Record<string, string>[] = [
@@ -58,7 +66,7 @@ test("formats same-host requests even when Next.js uses an internal request URL"
 });
 
 test("rejects foreign, malformed, and wrong-port origins before accessing offers", async (t) => {
-  t.mock.method(db.jobOffer, "findUnique", async () => {
+  t.mock.method(offerQuery, "first", async () => {
     throw new Error("Rejected requests must not access the database or Ollama.");
   });
 

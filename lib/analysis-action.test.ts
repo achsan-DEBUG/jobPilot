@@ -4,19 +4,31 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
+const offerQuery = {
+  where() {
+    return this;
+  },
+  firstOrThrow: async () => ({
+    id: 1,
+    title: "Test",
+    company: "Example",
+    description: "Synthetic offer",
+    analysis: '{"previous":true}',
+  }),
+  updateAndCount: async () => 1,
+};
+const db = {
+  orm: {
+    JobOffer: { where: () => offerQuery },
+    CVVersion: { where: () => ({ first: async () => ({ content: "Synthetic CV" }) }) },
+  },
+};
+Object.defineProperty(globalThis, "__analysisActionDb", { value: db });
+
 const mocks: Record<string, string> = {
   "@/lib/db": `
     export const STATUSES = [];
-    export const db = {
-      jobOffer: {
-        findUniqueOrThrow: async () => ({
-          id: 1, title: "Test", company: "Example", description: "Synthetic offer",
-          analysis: '{"previous":true}'
-        }),
-        updateMany: async () => ({ count: 1 })
-      },
-      cVVersion: { findFirst: async () => ({ content: "Synthetic CV" }) }
-    };
+    export const db = globalThis.__analysisActionDb;
   `,
   "next/navigation": "export function redirect(url) { throw new Error(url); }",
   "next/cache": "export function revalidatePath() {}",
@@ -32,11 +44,10 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { db } = await import("@/lib/db");
 const { runAnalysis } = await import(pathToFileURL(resolve("app", "actions.ts")).href);
 
 test("invalid or partial analysis responses never overwrite saved analysis or score", async (t) => {
-  const update = t.mock.method(db.jobOffer, "updateMany");
+  const update = t.mock.method(offerQuery, "updateAndCount");
   const mocked = t.mock.method(globalThis, "fetch");
   for (const content of ['{"score":42}', "invalid JSON"]) {
     mocked.mock.mockImplementation(async () => Response.json({ message: { content } }));

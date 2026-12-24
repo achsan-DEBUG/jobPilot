@@ -29,12 +29,14 @@ export async function POST(req: Request) {
     return Response.json({ error: "Intitulé, entreprise ou URL manquant." }, { status: 400 });
   }
   try {
-    if (await db.jobOffer.findUnique({ where: { url: p.data.url } })) {
+    if (await db.orm.JobOffer.where({ url: p.data.url }).first()) {
       logger.warn("Enregistrement d’offre API refusé : offre déjà enregistrée.");
       return Response.json({ error: "Offre déjà enregistrée." }, { status: 409 });
     }
-    const o = await db.jobOffer.create({
-      data: { ...p.data, history: { create: { status: "À analyser" } } },
+    const o = await db.transaction(async (tx) => {
+      const offer = await tx.orm.JobOffer.create(p.data);
+      await tx.orm.ApplicationHistory.create({ offerId: offer.id, status: "À analyser" });
+      return offer;
     });
     logger.debug("Enregistrement d’offre API terminé.");
     return Response.json({ id: o.id }, { status: 201 });

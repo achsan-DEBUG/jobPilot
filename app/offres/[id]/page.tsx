@@ -39,15 +39,14 @@ export default async function Offre({
     { ok, analyse, erreur, modifier } = await searchParams;
   const [o, masterCv] = await Promise.all([
     Number.isInteger(id)
-      ? db.jobOffer.findUnique({
-          where: { id },
-          include: {
-            history: { orderBy: { at: "desc" } },
-            cvs: { where: { isMaster: false }, orderBy: { createdAt: "desc" } },
-          },
-        })
+      ? db.orm.JobOffer.where({ id })
+          .include("history", (history) => history.orderBy((entry) => entry.at.desc()))
+          .include("cvs", (cvs) =>
+            cvs.where({ isMaster: false }).orderBy((version) => version.createdAt.desc()),
+          )
+          .first()
       : null,
-    db.cVVersion.findFirst({ where: { isMaster: true }, select: { id: true } }),
+    db.orm.CVVersion.where({ isMaster: true }).select("id").first(),
   ]).catch((error: unknown) => {
     logger.error(
       "Échec du chargement du détail d’une offre.",

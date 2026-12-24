@@ -29,8 +29,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Description invalide." }, { status: 400 });
   }
   if (
-    !(await db.jobOffer
-      .findUnique({ where: { id: parsed.data.id }, select: { id: true } })
+    !(await db.orm.JobOffer.where({ id: parsed.data.id })
+      .select("id")
+      .first()
       .catch((error: unknown) => {
         logger.error(
           "Échec de la vérification de l’offre pour la mise en forme.",

@@ -1,55 +1,56 @@
-generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+// use prisma-8
+capabilities {
+  +sqlite3_39
+  +sqliteDriver
 }
-datasource db {
-  provider = "sqlite"
-}
+
 model JobOffer {
-  id        Int      @id @default(autoincrement())
-  title     String
-  company   String
-  location  String   @default("")
-  contract  String   @default("")
-  remote    String   @default("")
-  salary    String   @default("")
-  url       String?  @unique
-  description String @default("")
-  notes     String   @default("")
-  status    String   @default("À analyser")
-  score     Int?
-  analysis  String?
-  appliedAt DateTime?
-  createdAt DateTime @default(now())
-  history   ApplicationHistory[]
-  cvs       CVVersion[]
+  id          Int                    @id @default(autoincrement())
+  title       String
+  company     String
+  location    String                 @default("")
+  contract    String                 @default("")
+  remote      String                 @default("")
+  salary      String                 @default("")
+  url         String?
+  description String                 @default("")
+  notes       String                 @default("")
+  status      String                 @default("À analyser")
+  score       Int?
+  analysis    String?
+  appliedAt   DateTime?
+  createdAt   DateTime               @default(now())
+  history     ApplicationHistory[]
+  cvs         CVVersion[]
+
+  @@index([url], unique: true, map: "JobOffer_url_key")
 }
 model ApplicationHistory {
   id      Int      @id @default(autoincrement())
   status  String
   at      DateTime @default(now())
   offerId Int
-  offer   JobOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offer   JobOffer @relation(fields: [offerId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "ApplicationHistory_offerId_fkey")
 }
 model ProfessionalProfile {
   id      Int    @id @default(1)
   content String
 }
 model CVVersion {
-  id        Int       @id @default(autoincrement())
-  name      String
-  content   String
-  isMaster  Boolean   @default(false)
-  createdAt DateTime  @default(now())
-  offerId   Int?
-  offer     JobOffer? @relation(fields: [offerId], references: [id], onDelete: SetNull)
-  renders   CVRender[]
+  id          Int                    @id @default(autoincrement())
+  name        String
+  content     String
+  isMaster    Boolean                @default(false)
+  createdAt   DateTime               @default(now())
+  offerId     Int?
+  offer       JobOffer?              @relation(fields: [offerId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false, map: "CVVersion_offerId_fkey")
+  renderLinks CVRenderToCVVersion[]
 }
 model CVRender {
-  key         String   @id
+  key         String                 @id
   sourceHash  String
   fingerprint String
-  state       String   @default("pending")
+  state       String                 @default("pending")
   pdf         Bytes?
   byteCount   Int?
   generatedAt DateTime?
@@ -57,6 +58,16 @@ model CVRender {
   owner       String?
   launcherPid Int?
   deadline    DateTime?
-  createdAt   DateTime @default(now())
-  cvs         CVVersion[]
+  createdAt   DateTime               @default(now())
+  versionLinks CVRenderToCVVersion[]
+}
+model CVRenderToCVVersion {
+  A         String
+  B         Int
+  cvRender  CVRender  @relation(fields: [A], references: [key], onDelete: Cascade, onUpdate: Cascade, index: false, map: "_CVRenderToCVVersion_A_fkey")
+  cvVersion CVVersion @relation(fields: [B], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false, map: "_CVRenderToCVVersion_B_fkey")
+
+  @@index([A, B], unique: true, map: "_CVRenderToCVVersion_AB_unique")
+  @@index([B], map: "_CVRenderToCVVersion_B_index")
+  @@map("_CVRenderToCVVersion")
 }

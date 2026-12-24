@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { or } from "@prisma/orm-sqlite/orm-client";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { compilePdf, getRenderer, type Renderer } from "@/lib/cv-render-process";
@@ -12,15 +13,34 @@ import {
   type RenderStatus,
 } from "@/lib/cv-render-model";
 
-const metadata = {
-  key: true,
-  state: true,
-  generatedAt: true,
-  error: true,
-  owner: true,
-  launcherPid: true,
-  deadline: true,
-} as const;
+const metadata = [
+  "key",
+  "state",
+  "generatedAt",
+  "error",
+  "owner",
+  "launcherPid",
+  "deadline",
+] as const;
+/** Render-key locks keep same-process SQLite claims from colliding. */
+const requestLocks = new Map<string, Promise<void>>();
+
+/** Runs a render claim after earlier claims for the same key finish. */
+async function withRequestLock<T>(key: string, action: () => Promise<T>): Promise<T> {
+  const previous = requestLocks.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  requestLocks.set(key, current);
+  await previous;
+  try {
+    return await action();
+  } finally {
+    release();
+    if (requestLocks.get(key) === current) requestLocks.delete(key);
+  }
+}
 
 function isRunning(pid: number): boolean {
   logger.trace("Vérification de l’existence du processus de rendu.");
@@ -35,40 +55,39 @@ function isRunning(pid: number): boolean {
 
 async function recover(key: string) {
   logger.trace("Récupération de l’état d’un rendu PDF.");
-  const record = await db.cVRender.findUniqueOrThrow({ where: { key }, select: metadata });
+  const record = await db.orm.CVRender.where({ key })
+    .select(...metadata)
+    .firstOrThrow();
   if (
     (record.state === "pending" || record.state === "rendering") &&
     record.deadline &&
     record.deadline.getTime() < Date.now() &&
     (record.launcherPid === null || !isRunning(record.launcherPid))
   ) {
-    await db.cVRender.updateMany({
-      where: {
-        key,
-        state: record.state,
-        deadline: record.deadline,
-        launcherPid: record.launcherPid,
-      },
-      data: { state: "failed", error: new CvRenderError("interrupted").message, owner: null },
+    await db.orm.CVRender.where({
+      key,
+      state: record.state,
+      deadline: record.deadline,
+      launcherPid: record.launcherPid,
+    }).updateAndCount({
+      state: "failed",
+      error: new CvRenderError("interrupted").message,
+      owner: null,
     });
   }
 }
 
 export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
   logger.debug("Lecture de l’état du PDF du CV.");
-  const cv = await db.cVVersion.findUnique({
-    where: { id },
-    select: { content: true },
-  });
+  const cv = await db.orm.CVVersion.where({ id }).select("content").first();
   if (!cv) return null;
-  const previous = await db.cVRender.findFirst({
-    where: {
-      state: "ready",
-      OR: [{ sourceHash: sourceHash(cv.content) }, { cvs: { some: { id } } }],
-    },
-    select: metadata,
-    orderBy: { generatedAt: "desc" },
-  });
+  const previous = await db.orm.CVRender.where({ state: "ready" })
+    .where((render) =>
+      or(render.sourceHash.eq(sourceHash(cv.content)), render.versionLinks.some({ B: id })),
+    )
+    .select(...metadata)
+    .orderBy((render) => render.generatedAt.desc())
+    .first();
   let renderer: Renderer;
   try {
     renderer = await getRenderer();
@@ -83,7 +102,9 @@ export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
     };
   }
   const key = renderKey(cv.content, renderer.fingerprint);
-  const record = await db.cVRender.findUnique({ where: { key }, select: metadata });
+  const record = await db.orm.CVRender.where({ key })
+    .select(...metadata)
+    .first();
   if (!record)
     return {
       state: previous ? "stale" : "missing",
@@ -92,7 +113,9 @@ export async function cvPdfStatus(id: number): Promise<RenderStatus | null> {
       error: null,
     };
   await recover(key);
-  const current = await db.cVRender.findUniqueOrThrow({ where: { key }, select: metadata });
+  const current = await db.orm.CVRender.where({ key })
+    .select(...metadata)
+    .firstOrThrow();
   if (
     current.state !== "pending" &&
     current.state !== "rendering" &&
@@ -118,33 +141,41 @@ export async function requestCvPdf(id: number): Promise<{
   run: (() => Promise<void>) | null;
 } | null> {
   logger.debug("Demande de génération du PDF du CV.");
-  const cv = await db.cVVersion.findUnique({ where: { id }, select: { content: true } });
+  const cv = await db.orm.CVVersion.where({ id }).select("content").first();
   if (!cv) return null;
   validateSource(cv.content);
   const renderer = await getRenderer();
   const key = renderKey(cv.content, renderer.fingerprint);
   const owner = randomUUID();
-  await db.cVRender.upsert({
-    where: { key },
-    create: {
-      key,
-      sourceHash: sourceHash(cv.content),
-      fingerprint: renderer.fingerprint,
-      cvs: { connect: { id } },
-    },
-    update: { cvs: { connect: { id } } },
+  const claim = await withRequestLock(key, async () => {
+    await db.orm.CVRender.upsert({
+      create: {
+        key,
+        sourceHash: sourceHash(cv.content),
+        fingerprint: renderer.fingerprint,
+      },
+      update: {},
+    });
+    await db.orm.CVRenderToCVVersion.upsert({
+      create: { A: key, B: id },
+      update: {},
+      conflictOn: ["A", "B"],
+    });
+    await recover(key);
+    if (!canTransition("failed", "pending")) throw new Error("Invalid retry transition.");
+    await db.orm.CVRender.where({ key, state: "failed" }).updateAndCount({
+      state: "pending",
+      error: null,
+      owner: null,
+      launcherPid: null,
+      deadline: null,
+    });
+    return db.orm.CVRender.where({ key, state: "pending", owner: null }).updateAndCount({
+      owner,
+      deadline: new Date(Date.now() + (RENDER_TIMEOUT_SECONDS + 60) * 1000),
+    });
   });
-  await recover(key);
-  if (!canTransition("failed", "pending")) throw new Error("Invalid retry transition.");
-  await db.cVRender.updateMany({
-    where: { key, state: "failed" },
-    data: { state: "pending", error: null, owner: null, launcherPid: null, deadline: null },
-  });
-  const claim = await db.cVRender.updateMany({
-    where: { key, state: "pending", owner: null },
-    data: { owner, deadline: new Date(Date.now() + (RENDER_TIMEOUT_SECONDS + 60) * 1000) },
-  });
-  if (!claim.count) {
+  if (!claim) {
     logger.trace("Un autre processus possède déjà la demande de rendu PDF.");
     return { run: null };
   }
@@ -155,35 +186,34 @@ export async function requestCvPdf(id: number): Promise<{
 async function renderClaim(key: string, owner: string, source: string, renderer: Renderer) {
   logger.trace("Exécution de la tâche de rendu PDF réservée.");
   if (!canTransition("pending", "rendering")) throw new Error("Invalid compilation transition.");
-  const started = await db.cVRender.updateMany({
-    where: { key, owner, state: "pending" },
-    data: { state: "rendering" },
+  const started = await db.orm.CVRender.where({ key, owner, state: "pending" }).updateAndCount({
+    state: "rendering",
   });
-  if (!started.count) return;
+  if (!started) return;
   try {
     const pdf = await compilePdf(source, renderer, {
       onLaunch: async (launcherPid) => {
         logger.info("Démarrage du lanceur du bac à sable LaTeX.");
-        const result = await db.cVRender.updateMany({
-          where: { key, owner, state: "rendering" },
-          data: { launcherPid },
+        const result = await db.orm.CVRender.where({
+          key,
+          owner,
+          state: "rendering",
+        }).updateAndCount({
+          launcherPid,
         });
-        if (!result.count) throw new CvRenderError("interrupted");
+        if (!result) throw new CvRenderError("interrupted");
       },
     });
     if (!canTransition("rendering", "ready")) throw new Error("Invalid completion transition.");
-    await db.cVRender.updateMany({
-      where: { key, owner, state: "rendering" },
-      data: {
-        state: "ready",
-        pdf: new Uint8Array(pdf),
-        byteCount: pdf.byteLength,
-        generatedAt: new Date(),
-        owner: null,
-        launcherPid: null,
-        deadline: null,
-        error: null,
-      },
+    await db.orm.CVRender.where({ key, owner, state: "rendering" }).updateAndCount({
+      state: "ready",
+      pdf: new Uint8Array(pdf),
+      byteCount: pdf.byteLength,
+      generatedAt: new Date(),
+      owner: null,
+      launcherPid: null,
+      deadline: null,
+      error: null,
     });
     logger.debug("Génération PDF du CV terminée.");
   } catch (error) {
@@ -193,56 +223,51 @@ async function renderClaim(key: string, owner: string, source: string, renderer:
     );
     if (!canTransition("rendering", "failed"))
       throw new Error("Invalid failure transition.", { cause: error });
-    await db.cVRender.updateMany({
-      where: { key, owner, state: "rendering" },
-      data: {
-        state: "failed",
-        error:
-          error instanceof CvRenderError
-            ? error.message
-            : "La génération PDF a échoué. Vérifiez le moteur du serveur.",
-        owner: null,
-      },
+    await db.orm.CVRender.where({ key, owner, state: "rendering" }).updateAndCount({
+      state: "failed",
+      error:
+        error instanceof CvRenderError
+          ? error.message
+          : "La génération PDF a échoué. Vérifiez le moteur du serveur.",
+      owner: null,
     });
   }
 }
 
 export async function savedCvPdf(id: number) {
   logger.debug("Lecture du PDF enregistré du CV.");
-  const cv = await db.cVVersion.findUnique({ where: { id }, select: { content: true } });
+  const cv = await db.orm.CVVersion.where({ id }).select("content").first();
   if (!cv) return null;
   try {
     const renderer = await getRenderer();
-    const matching = await db.cVRender.findUnique({
-      where: { key: renderKey(cv.content, renderer.fingerprint), state: "ready" },
-      select: { pdf: true, generatedAt: true },
-    });
+    const matching = await db.orm.CVRender.where({
+      key: renderKey(cv.content, renderer.fingerprint),
+      state: "ready",
+    })
+      .select("pdf", "generatedAt")
+      .first();
     if (matching?.pdf) return matching;
   } catch (error) {
     if (!(error instanceof CvRenderError)) throw error;
     logger.warn("Moteur de rendu PDF indisponible ; recherche d’un PDF enregistré antérieur.");
   }
-  return db.cVRender.findFirst({
-    where: {
-      state: "ready",
-      OR: [{ sourceHash: sourceHash(cv.content) }, { cvs: { some: { id } } }],
-    },
-    select: { pdf: true, generatedAt: true },
-    orderBy: { generatedAt: "desc" },
-  });
+  return db.orm.CVRender.where({ state: "ready" })
+    .where((render) =>
+      or(render.sourceHash.eq(sourceHash(cv.content)), render.versionLinks.some({ B: id })),
+    )
+    .select("pdf", "generatedAt")
+    .orderBy((render) => render.generatedAt.desc())
+    .first();
 }
 
 export async function pruneCvPdfs() {
   logger.debug("Nettoyage des PDF de CV orphelins.");
-  const cvs = await db.cVVersion.findMany({ select: { content: true } });
+  const cvs = await db.orm.CVVersion.select("content").all();
   const hashes = [...new Set(cvs.map((cv) => sourceHash(cv.content)))];
-  await db.cVRender.deleteMany({
-    where: {
-      cvs: { none: {} },
-      sourceHash: { notIn: hashes },
-      state: { in: ["ready", "failed", "pending"] },
-      owner: null,
-    },
-  });
+  await db.orm.CVRender.where((render) => render.versionLinks.none({}))
+    .where((render) => render.sourceHash.notIn(hashes))
+    .where((render) => render.state.in(["ready", "failed", "pending"]))
+    .where({ owner: null })
+    .deleteAndCount();
   logger.trace("Nettoyage des PDF de CV orphelins terminé.");
 }

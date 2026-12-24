@@ -16,8 +16,9 @@ npm run setup
 npm run dev
 ```
 
-Ouvrez <http://127.0.0.1:3000>. Le fichier `.env.local` existant est conservé. L'analyse nécessite
-aussi [Ollama et un modèle installé](doc/ollama.md).
+Ces commandes initialisent la base locale avec le schéma actuel. Ouvrez <http://127.0.0.1:3000>. Le
+fichier `.env.local` existant est conservé. L'analyse nécessite aussi
+[Ollama et un modèle installé](doc/ollama.md).
 
 ## Données
 

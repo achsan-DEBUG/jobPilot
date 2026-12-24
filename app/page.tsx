@@ -16,18 +16,17 @@ import { StatusBadge } from "./status-badge";
 export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   logger.debug("Chargement du tableau de bord.");
-  const all = await db.jobOffer
-    .findMany({
-      orderBy: { createdAt: "desc" },
-      include: { history: true },
-    })
-    .catch((error: unknown) => {
-      logger.error(
-        "Échec du chargement du tableau de bord.",
-        error instanceof Error ? error.name : "unknown",
-      );
-      throw error;
-    });
+  const all = await Promise.resolve(
+    db.orm.JobOffer.orderBy((offer) => offer.createdAt.desc())
+      .include("history")
+      .all(),
+  ).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement du tableau de bord.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
   const reached = (s: string[]) =>
     all.filter((o) => o.history.some((h) => s.includes(h.status))).length;
   const sent = all.filter((o) => o.appliedAt);

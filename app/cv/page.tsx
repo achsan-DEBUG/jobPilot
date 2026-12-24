@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function CV({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
   logger.debug("Chargement de la liste des versions de CV.");
   const [list, { erreur }] = await Promise.all([
-    db.cVVersion.findMany({ orderBy: { createdAt: "desc" }, include: { offer: true } }),
+    db.orm.CVVersion.orderBy((version) => version.createdAt.desc())
+      .include("offer")
+      .all(),
     searchParams,
   ]).catch((error: unknown) => {
     logger.error(
