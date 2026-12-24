@@ -1,13 +1,18 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import type { JobOffer } from "@/generated/prisma/client";
+import type { Models } from "@/generated/prisma/contract";
 import { FIELDS, STATUSES } from "@/lib/offer-fields";
 import { save } from "../actions";
 import { SubmitButton } from "../submit-button";
 import { faFloppyDisk, faPlus } from "../fa-icons";
 
-export function OfferForm({ o }: { o?: JobOffer }) {
+type OfferFormData = Pick<
+  Models.JobOffer,
+  (typeof FIELDS)[number][0] | "id" | "status" | "description" | "notes"
+>;
+
+export function OfferForm({ o }: { o?: OfferFormData }) {
   const [state, action] = useActionState(save, { error: "" });
   const [values, setValues] = useState({
     title: o?.title ?? "",
