@@ -22,28 +22,28 @@ export default async function Version({
   logger.debug("Chargement du détail d’une version de CV.");
   const id = Number((await params).id),
     other = Number((await searchParams).avec);
-  const all = await db.cVVersion
-    .findMany({ orderBy: { createdAt: "desc" } })
-    .catch((error: unknown) => {
-      logger.error(
-        "Échec du chargement des versions de CV.",
-        error instanceof Error ? error.name : "unknown",
-      );
-      throw error;
-    });
+  const all = await Promise.resolve(
+    db.orm.CVVersion.orderBy((version) => version.createdAt.desc()).all(),
+  ).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement des versions de CV.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
   const v = all.find((x) => x.id === id);
   if (!v) notFound();
   const ref = all.find((x) => x.id === other);
   const differences = ref ? diffLines(ref.content.split(/\r?\n/), v.content.split(/\r?\n/)) : [];
-  const offers = await db.jobOffer
-    .findMany({ orderBy: { createdAt: "desc" } })
-    .catch((error: unknown) => {
-      logger.error(
-        "Échec du chargement des offres associées aux CV.",
-        error instanceof Error ? error.name : "unknown",
-      );
-      throw error;
-    });
+  const offers = await Promise.resolve(
+    db.orm.JobOffer.orderBy((offer) => offer.createdAt.desc()).all(),
+  ).catch((error: unknown) => {
+    logger.error(
+      "Échec du chargement des offres associées aux CV.",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw error;
+  });
   const relatedOffer = offers.find((o) => o.id === v.offerId);
   return (
     <div className="mx-auto max-w-5xl space-y-7">

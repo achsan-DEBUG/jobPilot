@@ -24,8 +24,34 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run setup
 ```
 
-Si `.env.local` existe déjà, conservez-le au lieu de le remplacer. `npm run setup` applique les
-migrations Prisma et génère le client. Sauvegardez une base existante avant toute migration.
+Si `.env.local` existe déjà, conservez-le au lieu de le remplacer. `npm run setup` initialise le
+schéma Prisma 8 dans la base locale (`prisma/jobpilot.db`) et émet le contrat. Pour repartir d'une
+base vide, arrêtez l'application, sauvegardez vos données, supprimez uniquement
+`prisma/jobpilot.db`, puis relancez `npm run setup`.
+
+## Créer une migration de fonctionnalité
+
+Pour chaque évolution du schéma, depuis le dossier du projet :
+
+1. Modifiez [prisma/schema.prisma](../prisma/schema.prisma).
+2. Émettez le contrat et planifiez une migration nommée selon la fonctionnalité :
+
+   ```powershell
+   npm run contract:emit
+   npm run db:plan -- --name suivi-des-candidatures
+   ```
+
+3. Examinez la migration créée sous `prisma/migrations/app/`. Ajoutez une transformation de données
+   si le changement le nécessite, puis réémettez les artefacts de migration depuis son
+   `migration.ts`.
+4. Appliquez les migrations en attente :
+
+   ```powershell
+   npm run db:migrate
+   ```
+
+Les migrations appliquées et leurs contrats restent dans `prisma/migrations/`. Ne modifiez pas une
+migration déjà appliquée ; créez-en une nouvelle pour les évolutions suivantes.
 
 Dans `.env.local`, remplacez la valeur d'exemple de `JOBPILOT_TOKEN` par un secret personnel si vous
 utilisez le script navigateur. Ne partagez pas ce fichier. Consultez les guides [Ollama](ollama.md)

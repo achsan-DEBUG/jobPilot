@@ -1,12 +1,12 @@
-import { defineConfig } from "prisma/config";
+import { definePrismaConfig } from "prisma/config";
+import { defineConfig as ormConfig } from "@prisma/orm-sqlite/config";
 import { DATABASE_URL } from "./lib/db-config";
 
-export default defineConfig({
-  schema: "prisma/schema.prisma",
-  migrations: {
-    path: "prisma/migrations",
-  },
-  datasource: {
-    url: DATABASE_URL,
-  },
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: "prisma/schema.prisma",
+    output: "generated/prisma",
+    migrations: { dir: "prisma/migrations" },
+    db: { connection: DATABASE_URL },
+  }),
 });

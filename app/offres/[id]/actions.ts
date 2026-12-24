@@ -39,11 +39,10 @@ export async function saveSuggestions(input: {
     return { error: "L’analyse est invalide. Copiez vos modifications avant de recharger." };
   }
   try {
-    const result = await db.jobOffer.updateMany({
-      where: { id, analysis: expected },
-      data: { analysis },
+    const result = await db.orm.JobOffer.where({ id, analysis: expected }).updateAndCount({
+      analysis,
     });
-    if (!result.count) {
+    if (!result) {
       logger.warn("Enregistrement des suggestions refusé : offre ou analyse modifiée.");
       return {
         error: "L’offre ou son analyse a changé. Copiez vos modifications avant de recharger.",
@@ -73,8 +72,8 @@ export async function generateOfferCv(input: {
   const { id, expected } = parsed.data;
   try {
     const [offer, master] = await Promise.all([
-      db.jobOffer.findUnique({ where: { id } }),
-      db.cVVersion.findFirst({ where: { isMaster: true } }),
+      db.orm.JobOffer.where({ id }).first(),
+      db.orm.CVVersion.where({ isMaster: true }).first(),
     ]);
     if (!offer) {
       logger.warn("Génération du CV refusée : offre introuvable.");
@@ -102,9 +101,9 @@ export async function generateOfferCv(input: {
     }
 
     const content = await generateCv(master.content, suggestions, offer.description);
-    const created = await db.$transaction(async (tx) => {
-      const currentOffer = await tx.jobOffer.findUnique({ where: { id } });
-      const currentMaster = await tx.cVVersion.findUnique({ where: { id: master.id } });
+    const created = await db.transaction(async (tx) => {
+      const currentOffer = await tx.orm.JobOffer.where({ id }).first();
+      const currentMaster = await tx.orm.CVVersion.where({ id: master.id }).first();
       if (
         !currentOffer ||
         currentOffer.analysis !== expected ||
@@ -113,12 +112,10 @@ export async function generateOfferCv(input: {
         currentMaster.content !== master.content
       )
         return false;
-      await tx.cVVersion.create({
-        data: {
-          name: `CV – ${currentOffer.title} · ${currentOffer.company}`,
-          content,
-          offerId: id,
-        },
+      await tx.orm.CVVersion.create({
+        name: `CV – ${currentOffer.title} · ${currentOffer.company}`,
+        content,
+        offerId: id,
       });
       return true;
     });
@@ -154,10 +151,12 @@ export async function deleteOfferCv(input: {
     return { error: "CV invalide." };
   }
   try {
-    const result = await db.cVVersion.deleteMany({
-      where: { id: parsed.data.id, offerId: parsed.data.offerId, isMaster: false },
-    });
-    if (!result.count) {
+    const result = await db.orm.CVVersion.where({
+      id: parsed.data.id,
+      offerId: parsed.data.offerId,
+      isMaster: false,
+    }).deleteAndCount();
+    if (!result) {
       logger.warn("Suppression du CV refusée : version absente ou non associée à cette offre.");
       return { error: "Ce CV n’existe plus ou n’est pas lié à cette offre." };
     }

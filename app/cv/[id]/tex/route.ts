@@ -2,8 +2,8 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   logger.debug("Téléchargement du CV au format LaTeX.");
-  const v = await db.cVVersion
-    .findUnique({ where: { id: Number((await params).id) || 0 } })
+  const v = await db.orm.CVVersion.where({ id: Number((await params).id) || 0 })
+    .first()
     .catch((error: unknown) => {
       logger.error(
         "Échec de la lecture du CV au format LaTeX.",

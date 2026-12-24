@@ -1,0 +1,416 @@
+[
+  {
+    "id": "table.ApplicationHistory",
+    "label": "Create table ApplicationHistory",
+    "summary": "Creates table ApplicationHistory with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "ApplicationHistory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ApplicationHistory\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "ApplicationHistory"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ApplicationHistory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ApplicationHistory\"",
+        "sql": "CREATE TABLE \"ApplicationHistory\" (\n  \"at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"offerId\" INTEGER NOT NULL,\n  \"status\" TEXT NOT NULL,\n  CONSTRAINT \"ApplicationHistory_offerId_fkey\" FOREIGN KEY (\"offerId\") REFERENCES \"JobOffer\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ApplicationHistory\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "ApplicationHistory"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ApplicationHistory\""
+        }
+      },
+      {
+        "description": "verify table \"ApplicationHistory\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('ApplicationHistory')) = 4 AND (SELECT COUNT(*) FROM pragma_table_info('ApplicationHistory') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('at', 'text', 1, 0), ('id', 'integer', 0, 1), ('offerId', 'integer', 1, 0), ('status', 'text', 1, 0))) = 4"
+      }
+    ]
+  },
+  {
+    "id": "table.CVRender",
+    "label": "Create table CVRender",
+    "summary": "Creates table CVRender with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "CVRender"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CVRender\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "CVRender"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CVRender\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CVRender\"",
+        "sql": "CREATE TABLE \"CVRender\" (\n  \"byteCount\" INTEGER,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"deadline\" TEXT,\n  \"error\" TEXT,\n  \"fingerprint\" TEXT NOT NULL,\n  \"generatedAt\" TEXT,\n  \"key\" TEXT NOT NULL,\n  \"launcherPid\" INTEGER,\n  \"owner\" TEXT,\n  \"pdf\" BLOB,\n  \"sourceHash\" TEXT NOT NULL,\n  \"state\" TEXT NOT NULL DEFAULT 'pending',\n  PRIMARY KEY (\"key\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CVRender\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "CVRender"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CVRender\""
+        }
+      },
+      {
+        "description": "verify table \"CVRender\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('CVRender')) = 12 AND (SELECT COUNT(*) FROM pragma_table_info('CVRender') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('byteCount', 'integer', 0, 0), ('createdAt', 'text', 1, 0), ('deadline', 'text', 0, 0), ('error', 'text', 0, 0), ('fingerprint', 'text', 1, 0), ('generatedAt', 'text', 0, 0), ('key', 'text', 1, 1), ('launcherPid', 'integer', 0, 0), ('owner', 'text', 0, 0), ('pdf', 'blob', 0, 0), ('sourceHash', 'text', 1, 0), ('state', 'text', 1, 0))) = 12"
+      }
+    ]
+  },
+  {
+    "id": "table.CVVersion",
+    "label": "Create table CVVersion",
+    "summary": "Creates table CVVersion with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "CVVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CVVersion\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "CVVersion"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CVVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CVVersion\"",
+        "sql": "CREATE TABLE \"CVVersion\" (\n  \"content\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"isMaster\" INTEGER NOT NULL DEFAULT 0,\n  \"name\" TEXT NOT NULL,\n  \"offerId\" INTEGER,\n  CONSTRAINT \"CVVersion_offerId_fkey\" FOREIGN KEY (\"offerId\") REFERENCES \"JobOffer\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CVVersion\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "CVVersion"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CVVersion\""
+        }
+      },
+      {
+        "description": "verify table \"CVVersion\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('CVVersion')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('CVVersion') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('content', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('id', 'integer', 0, 1), ('isMaster', 'integer', 1, 0), ('name', 'text', 1, 0), ('offerId', 'integer', 0, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.JobOffer",
+    "label": "Create table JobOffer",
+    "summary": "Creates table JobOffer with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "JobOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"JobOffer\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "JobOffer"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"JobOffer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"JobOffer\"",
+        "sql": "CREATE TABLE \"JobOffer\" (\n  \"analysis\" TEXT,\n  \"appliedAt\" TEXT,\n  \"company\" TEXT NOT NULL,\n  \"contract\" TEXT NOT NULL DEFAULT '',\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"description\" TEXT NOT NULL DEFAULT '',\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"location\" TEXT NOT NULL DEFAULT '',\n  \"notes\" TEXT NOT NULL DEFAULT '',\n  \"remote\" TEXT NOT NULL DEFAULT '',\n  \"salary\" TEXT NOT NULL DEFAULT '',\n  \"score\" INTEGER,\n  \"status\" TEXT NOT NULL DEFAULT 'À analyser',\n  \"title\" TEXT NOT NULL,\n  \"url\" TEXT\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"JobOffer\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "JobOffer"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"JobOffer\""
+        }
+      },
+      {
+        "description": "verify table \"JobOffer\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('JobOffer')) = 15 AND (SELECT COUNT(*) FROM pragma_table_info('JobOffer') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('analysis', 'text', 0, 0), ('appliedAt', 'text', 0, 0), ('company', 'text', 1, 0), ('contract', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('description', 'text', 1, 0), ('id', 'integer', 0, 1), ('location', 'text', 1, 0), ('notes', 'text', 1, 0), ('remote', 'text', 1, 0), ('salary', 'text', 1, 0), ('score', 'integer', 0, 0), ('status', 'text', 1, 0), ('title', 'text', 1, 0), ('url', 'text', 0, 0))) = 15"
+      }
+    ]
+  },
+  {
+    "id": "table.ProfessionalProfile",
+    "label": "Create table ProfessionalProfile",
+    "summary": "Creates table ProfessionalProfile with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "ProfessionalProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ProfessionalProfile\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "ProfessionalProfile"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ProfessionalProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ProfessionalProfile\"",
+        "sql": "CREATE TABLE \"ProfessionalProfile\" (\n  \"content\" TEXT NOT NULL,\n  \"id\" INTEGER NOT NULL DEFAULT 1,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ProfessionalProfile\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "ProfessionalProfile"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ProfessionalProfile\""
+        }
+      },
+      {
+        "description": "verify table \"ProfessionalProfile\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('ProfessionalProfile')) = 2 AND (SELECT COUNT(*) FROM pragma_table_info('ProfessionalProfile') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('content', 'text', 1, 0), ('id', 'integer', 1, 1))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "table._CVRenderToCVVersion",
+    "label": "Create table _CVRenderToCVVersion",
+    "summary": "Creates table _CVRenderToCVVersion with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "_CVRenderToCVVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"_CVRenderToCVVersion\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "_CVRenderToCVVersion"],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"_CVRenderToCVVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"_CVRenderToCVVersion\"",
+        "sql": "CREATE TABLE \"_CVRenderToCVVersion\" (\n  \"A\" TEXT NOT NULL,\n  \"B\" INTEGER NOT NULL,\n  CONSTRAINT \"_CVRenderToCVVersion_A_fkey\" FOREIGN KEY (\"A\") REFERENCES \"CVRender\" (\"key\") ON DELETE CASCADE ON UPDATE CASCADE,\n  CONSTRAINT \"_CVRenderToCVVersion_B_fkey\" FOREIGN KEY (\"B\") REFERENCES \"CVVersion\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"_CVRenderToCVVersion\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["table", "_CVRenderToCVVersion"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"_CVRenderToCVVersion\""
+        }
+      },
+      {
+        "description": "verify table \"_CVRenderToCVVersion\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('_CVRenderToCVVersion')) = 2 AND (SELECT COUNT(*) FROM pragma_table_info('_CVRenderToCVVersion') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('A', 'text', 1, 0), ('B', 'integer', 1, 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.JobOffer.JobOffer_url_key",
+    "label": "Create unique index JobOffer_url_key on JobOffer",
+    "summary": "Creates unique index JobOffer_url_key on JobOffer",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "JobOffer_url_key",
+        "table": "JobOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"JobOffer_url_key\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "JobOffer_url_key"],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"JobOffer_url_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"JobOffer_url_key\"",
+        "sql": "CREATE UNIQUE INDEX \"JobOffer_url_key\" ON \"JobOffer\" (\"url\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"JobOffer_url_key\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "JobOffer_url_key"],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"JobOffer_url_key\""
+        }
+      },
+      {
+        "description": "verify index \"JobOffer_url_key\" on \"JobOffer\" covers (url)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('JobOffer') WHERE name = 'JobOffer_url_key' AND \"unique\" = 1) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('JobOffer_url_key') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('JobOffer_url_key') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'url', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index._CVRenderToCVVersion._CVRenderToCVVersion_AB_unique",
+    "label": "Create unique index _CVRenderToCVVersion_AB_unique on _CVRenderToCVVersion",
+    "summary": "Creates unique index _CVRenderToCVVersion_AB_unique on _CVRenderToCVVersion",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "_CVRenderToCVVersion_AB_unique",
+        "table": "_CVRenderToCVVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"_CVRenderToCVVersion_AB_unique\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "_CVRenderToCVVersion_AB_unique"],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"_CVRenderToCVVersion_AB_unique\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"_CVRenderToCVVersion_AB_unique\"",
+        "sql": "CREATE UNIQUE INDEX \"_CVRenderToCVVersion_AB_unique\" ON \"_CVRenderToCVVersion\" (\"A\", \"B\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"_CVRenderToCVVersion_AB_unique\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "_CVRenderToCVVersion_AB_unique"],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"_CVRenderToCVVersion_AB_unique\""
+        }
+      },
+      {
+        "description": "verify index \"_CVRenderToCVVersion_AB_unique\" on \"_CVRenderToCVVersion\" covers (A, B)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('_CVRenderToCVVersion') WHERE name = '_CVRenderToCVVersion_AB_unique' AND \"unique\" = 1) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('_CVRenderToCVVersion_AB_unique') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('_CVRenderToCVVersion_AB_unique') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'A', 0), (1, 'B', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index._CVRenderToCVVersion._CVRenderToCVVersion_B_index",
+    "label": "Create index _CVRenderToCVVersion_B_index on _CVRenderToCVVersion",
+    "summary": "Creates index _CVRenderToCVVersion_B_index on _CVRenderToCVVersion",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "_CVRenderToCVVersion_B_index",
+        "table": "_CVRenderToCVVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"_CVRenderToCVVersion_B_index\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "_CVRenderToCVVersion_B_index"],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"_CVRenderToCVVersion_B_index\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"_CVRenderToCVVersion_B_index\"",
+        "sql": "CREATE INDEX \"_CVRenderToCVVersion_B_index\" ON \"_CVRenderToCVVersion\" (\"B\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"_CVRenderToCVVersion_B_index\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": ["index", "_CVRenderToCVVersion_B_index"],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"_CVRenderToCVVersion_B_index\""
+        }
+      },
+      {
+        "description": "verify index \"_CVRenderToCVVersion_B_index\" on \"_CVRenderToCVVersion\" covers (B)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('_CVRenderToCVVersion') WHERE name = '_CVRenderToCVVersion_B_index' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('_CVRenderToCVVersion_B_index') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('_CVRenderToCVVersion_B_index') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'B', 0))) = 1"
+      }
+    ]
+  }
+]

@@ -10,6 +10,7 @@ export default defineConfig([
     "node_modules/",
     ".next/",
     "generated/",
+    "prisma/migrations/snapshots/**/*.d.ts",
     "data/",
     "extension/offers/offres.json",
     "package-lock.json",

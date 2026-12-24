@@ -23,43 +23,42 @@ const offer = { id: 1, title: "Test", company: "Example", analysis, description:
 const master = { id: 2, isMaster: true, content: "Master" };
 const created: { name: string; content: string; offerId: number }[] = [];
 const state = { offer: { ...offer }, master: { ...master }, deleted: false };
-const tx = {
-  jobOffer: {
-    findUnique: async () => ({ ...state.offer }),
-    updateMany: async ({
-      where,
-      data,
-    }: {
-      where: { id: number; analysis: string };
-      data: { analysis: string };
-    }) => {
-      if (where.id !== state.offer.id || where.analysis !== state.offer.analysis)
-        return { count: 0 };
+const jobOffer = {
+  where: (filter: { id: number; analysis?: string }) => ({
+    first: async () =>
+      filter.id === state.offer.id &&
+      (filter.analysis === undefined || filter.analysis === state.offer.analysis)
+        ? { ...state.offer }
+        : null,
+    updateAndCount: async (data: { analysis: string }) => {
+      if (filter.id !== state.offer.id || filter.analysis !== state.offer.analysis) return 0;
       state.offer.analysis = data.analysis;
-      return { count: 1 };
+      return 1;
     },
-  },
-  cVVersion: {
-    findFirst: async () => ({ ...state.master }),
-    findUnique: async () => ({ ...state.master }),
-    create: async ({ data }: { data: { name: string; content: string; offerId: number } }) => {
-      created.push(data);
-    },
-    deleteMany: async ({
-      where,
-    }: {
-      where: { id: number; offerId: number; isMaster: boolean };
-    }) => {
-      if (where.id !== 3 || where.offerId !== 1 || where.isMaster !== false || state.deleted)
-        return { count: 0 };
+  }),
+};
+const cvVersion = {
+  where: (filter: { id?: number; isMaster?: boolean; offerId?: number }) => ({
+    first: async () =>
+      (filter.id === undefined || filter.id === state.master.id) &&
+      (filter.isMaster === undefined || filter.isMaster === state.master.isMaster)
+        ? { ...state.master }
+        : null,
+    deleteAndCount: async () => {
+      if (filter.id !== 3 || filter.offerId !== 1 || filter.isMaster !== false || state.deleted)
+        return 0;
       state.deleted = true;
-      return { count: 1 };
+      return 1;
     },
+  }),
+  create: async (data: { name: string; content: string; offerId: number }) => {
+    created.push(data);
   },
 };
+const tx = { orm: { JobOffer: jobOffer, CVVersion: cvVersion } };
 const fakeDb = {
-  ...tx,
-  $transaction: async (callback: (database: typeof tx) => Promise<boolean>) => callback(tx),
+  orm: tx.orm,
+  transaction: async (callback: (database: typeof tx) => Promise<boolean>) => callback(tx),
 };
 const generator = {
   generate: async (
