@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 registerHooks({
@@ -13,7 +13,13 @@ registerHooks({
   },
 });
 
-const { formatOffer } = await import(pathToFileURL(resolve("lib", "format-offer-ollama.ts")).href);
+const { formatOffer } = await import(pathToFileURL(resolve("lib", "format-offer.ts")).href);
+const previousModel = process.env.NINE_ROUTER_MODEL;
+process.env.NINE_ROUTER_MODEL = "synthetic/format-model";
+after(() => {
+  if (previousModel === undefined) delete process.env.NINE_ROUTER_MODEL;
+  else process.env.NINE_ROUTER_MODEL = previousModel;
+});
 
 test("classifies indented original offer lines and formats them without rewriting", async (t) => {
   t.mock.method(
@@ -22,17 +28,21 @@ test("classifies indented original offer lines and formats them without rewritin
     async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
       const body = JSON.parse(String(init?.body));
       assert.equal(body.stream, false);
-      assert.equal(body.format, "json");
+      assert.equal(body.response_format.type, "json_object");
       assert.match(body.messages[0].content, /Mission/);
       return Response.json({
-        message: {
-          content: JSON.stringify({
-            lines: [
-              { id: 0, kind: "heading" },
-              { id: 1, kind: "bullet" },
-            ],
-          }),
-        },
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                lines: [
+                  { id: 0, kind: "heading" },
+                  { id: 1, kind: "bullet" },
+                ],
+              }),
+            },
+          },
+        ],
       });
     },
   );
@@ -44,9 +54,11 @@ test("classifies indented original offer lines and formats them without rewritin
 
 test("rejects malformed or incomplete classifications instead of changing the offer", async (t) => {
   const mocked = t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: { content: '{"lines":[]}' } }),
+    Response.json({ choices: [{ message: { content: '{"lines":[]}' } }] }),
   );
   await assert.rejects(formatOffer("Mission"));
-  mocked.mock.mockImplementation(async () => Response.json({ message: { content: "not JSON" } }));
+  mocked.mock.mockImplementation(async () =>
+    Response.json({ choices: [{ message: { content: "not JSON" } }] }),
+  );
   await assert.rejects(formatOffer("Mission"));
 });

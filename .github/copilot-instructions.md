@@ -3,8 +3,8 @@
 ## Project overview
 
 This project is a web application for tracking job applications, offers, and CV versions. It can
-analyze how an offer matches a CV with local Ollama or optional Google Gemini support. A browser
-userscript can save job offers to the application.
+analyze how an offer matches a CV with 9Router; an Ollama adapter is retained for future use. A
+browser userscript can save job offers to the application.
 
 ## Tech stack
 
@@ -12,7 +12,8 @@ userscript can save job offers to the application.
 - **Styling:** Tailwind CSS 4 utilities, with shared base and component styles in
   [app/globals.css](../app/globals.css).
 - **Persistence and validation:** Prisma with SQLite, and Zod at input boundaries.
-- **AI integrations:** Local Ollama and optional Google Gemini.
+- **AI integrations:** 9Router through a shared server-side client interface, with a retained Ollama
+  adapter.
 - **Browser capture:** A userscript and standalone pages under `extension/`.
 - **Tests:** Node.js built-in `node:test` and `node:assert`.
 

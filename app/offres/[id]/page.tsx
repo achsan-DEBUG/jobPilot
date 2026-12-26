@@ -1,5 +1,5 @@
 import { Analysis } from "@/lib/analysis";
-import { localAiModel } from "@/lib/analyze-offer-ollama";
+import { getLlmModel } from "@/lib/analyze-offer";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import Link from "next/link";
@@ -37,6 +37,7 @@ export default async function Offre({
   logger.debug("Chargement de la page de détail d’une offre.");
   const id = Number((await params).id),
     { ok, analyse, erreur, modifier } = await searchParams;
+  const analysisModel = getLlmModel("analysis");
   const [o, masterCv] = await Promise.all([
     Number.isInteger(id)
       ? db.orm.JobOffer.where({ id })
@@ -201,7 +202,7 @@ export default async function Offre({
           summary={
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
               <div>
-                <p className="eyebrow">Local AI · {localAiModel}</p>
+                <p className="eyebrow">9Router{analysisModel ? ` · ${analysisModel}` : ""}</p>
                 <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
                 {a && (
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -276,7 +277,7 @@ export default async function Offre({
                     pendingText="Analyse en cours…"
                     disabled={!canAnalyse}
                   >
-                    Analyser avec Local AI
+                    Analyser avec 9Router
                   </SubmitButton>
                   {(!o.description || !masterCv) && (
                     <Link

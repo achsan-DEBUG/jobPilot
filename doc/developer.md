@@ -71,31 +71,35 @@ fichiers détectés comme modifiés ou non suivis, hors fichiers ignorés par Gi
 modifie les fichiers de travail, pas l'index. Vérifiez puis indexez les modifications voulues avant
 un commit.
 
-## Ollama
+## Clients de modèles IA
 
-- Toutes les requêtes passent par [`chatWithOllama`](../lib/ollama-client.ts), dans un module
-  `server-only`.
-- Le serveur est fixe : `http://localhost:11434`.
-- `OLLAMA_MODEL` sélectionne le modèle ; la valeur par défaut est `qwen3.5:9b`.
-- `OLLAMA_BASE_URL` est documentée dans `.env.example` mais n'est pas utilisée par le code.
+- Les parcours métier utilisent [`chatWithLlm`](../lib/llm.ts), dont le contrat est défini dans
+  [`llm-client.ts`](../lib/llm-client.ts).
+- [`nine-router-client.ts`](../lib/nine-router-client.ts) implémente le protocole OpenAI Chat
+  Completions ; [`ollama-client.ts`](../lib/ollama-client.ts) reste un adaptateur alternatif.
+- `NINE_ROUTER_BASE_URL` sélectionne l'URL de base ; la valeur par défaut est
+  `http://localhost:20128/v1`.
+- `NINE_ROUTER_MODEL` est le modèle par défaut. `NINE_ROUTER_ANALYSIS_MODEL`,
+  `NINE_ROUTER_FORMAT_MODEL` et `NINE_ROUTER_CV_MODEL` peuvent le remplacer par parcours.
 - Chaque appel utilise une durée maximale de 200 secondes.
-- Les options communes sont `temperature: 0.1`, `top_p: 0.85` et `num_ctx: 16384`.
+- Les appels utilisent `temperature: 0.1` et `top_p: 0.85` ; une sortie JSON demande le format
+  `json_object`.
 - Les réponses incomplètes, invalides ou tronquées sont refusées.
 
 Les modules métier construisent les prompts et valident les sorties :
 
 - l'analyse et la mise en forme exigent du JSON ;
 - la génération demande un document LaTeX complet ;
-- aucun prompt, CV, offre ou corps brut d'erreur Ollama n'est journalisé.
+- aucun prompt, CV, offre ou corps brut d'erreur du fournisseur n'est journalisé.
 - une analyse invalide ne produit pas de score de remplacement.
 
 ## Mise en forme des offres
 
 `POST /api/offres/format` vérifie l'offre, limite la description et délègue la mise en forme à
-Ollama.
+9Router.
 
 - Un identifiant manquant, invalide ou inconnu retourne une erreur de validation ou `404`.
-- Ollama indisponible ou une sortie invalide retourne `422`.
+- 9Router indisponible ou une sortie invalide retourne `422`.
 - La route refuse les origines dont l'hôte ne correspond pas à la requête.
 - Pour un proxy inverse, configurez `X-Forwarded-Host` avec l'hôte public.
 

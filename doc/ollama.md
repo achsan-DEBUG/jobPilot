@@ -1,4 +1,15 @@
-# Configurer Ollama
+# Adaptateur Ollama
+
+Les parcours actuels utilisent 9Router. Le client [`ollama-client.ts`](../lib/ollama-client.ts) et
+ses tests sont conservés comme adaptateur alternatif, mais ne sont pas sélectionnés par
+l'application.
+
+Pour réactiver cet adaptateur, sélectionnez `ollamaClient` dans [`llm.ts`](../lib/llm.ts). Le modèle
+Ollama est configuré avec `OLLAMA_MODEL` ; à défaut, le client conserve `qwen3.5:9b`. Le client
+contacte actuellement `http://localhost:11434` et utilise la fenêtre de contexte Ollama de 16 384
+tokens.
+
+## Configurer Ollama (legacy)
 
 Ollama permet à JobPilot d'analyser une offre avec un modèle local. Pour son installation et son
 fonctionnement, consultez la [documentation officielle Ollama](https://docs.ollama.com/) et la

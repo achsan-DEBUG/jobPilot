@@ -1,26 +1,23 @@
 import "server-only";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
+import { LlmError } from "@/lib/llm-client";
+import type { LlmChatRequest, LlmChatResponse, LlmClient } from "@/lib/llm-client";
 
 const ollamaBaseUrl = "http://localhost:11434";
 const timeoutMs = 200000;
-export const localAiModel = process.env.OLLAMA_MODEL || "qwen3.5:9b";
+export const ollamaModel = process.env.OLLAMA_MODEL || "qwen3.5:9b";
 
-interface OllamaRequest {
-  prompt: string;
-  format?: "json";
-}
-
-interface OllamaReply {
-  content: string;
-  model: string;
-}
-
-export class OllamaError extends Error {
+export class OllamaError extends LlmError {
   override name = "OllamaError";
 }
 
-export async function chatWithOllama({ prompt, format }: OllamaRequest): Promise<OllamaReply> {
+export async function chatWithOllama({
+  prompt,
+  format,
+  model,
+}: LlmChatRequest): Promise<LlmChatResponse> {
+  const requestedModel = model?.trim() || ollamaModel;
   logger.trace("Envoi d’une requête au service Ollama.");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -29,7 +26,7 @@ export async function chatWithOllama({ prompt, format }: OllamaRequest): Promise
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: localAiModel,
+        model: requestedModel,
         stream: false,
         format,
         options: { temperature: 0.1, top_p: 0.85, num_ctx: 16384 },
@@ -64,7 +61,7 @@ export async function chatWithOllama({ prompt, format }: OllamaRequest): Promise
         "La réponse d’Ollama est incomplète. Réduisez les données puis réessayez.",
       );
     }
-    return { content: data.message.content, model: data.model ?? localAiModel };
+    return { content: data.message.content, model: data.model ?? requestedModel };
   } catch (error) {
     if (error instanceof OllamaError) throw error;
     if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
@@ -85,3 +82,9 @@ export async function chatWithOllama({ prompt, format }: OllamaRequest): Promise
     clearTimeout(timeout);
   }
 }
+
+/** Ollama adapter implementing the shared language-model client contract. */
+export const ollamaClient: LlmClient = {
+  chat: chatWithOllama,
+  modelForFlow: () => ollamaModel,
+};

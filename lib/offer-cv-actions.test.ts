@@ -72,7 +72,7 @@ Object.defineProperty(globalThis, "__offerCvGenerator", { value: generator });
 
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__offerCvDb;",
-  "@/lib/generate-cv-ollama":
+  "@/lib/generate-cv":
     "export const generateCv = (...args) => globalThis.__offerCvGenerator.generate(...args);",
   "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
   "@/lib/cv-render": "export async function pruneCvPdfs() {}",
@@ -90,7 +90,7 @@ registerHooks({
 const { saveSuggestions, generateOfferCv, deleteOfferCv } = await import(
   pathToFileURL(resolve("app", "offres", "[id]", "actions.ts")).href
 );
-const { OllamaError } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
+const { LlmError } = await import(pathToFileURL(resolve("lib", "llm-client.ts")).href);
 
 test("saves all suggestions atomically and rejects stale analysis", async () => {
   state.offer = { ...offer };
@@ -134,7 +134,7 @@ test("does not create a CV if inputs change during generation", async (t) => {
   assert.equal(created.length, 0);
 });
 
-test("does not call Ollama when all saved suggestions are empty", async (t) => {
+test("does not call the language model when all saved suggestions are empty", async (t) => {
   const parsed = JSON.parse(analysis);
   parsed.modificationsCV[0].apres = "";
   const empty = JSON.stringify(parsed);
@@ -151,8 +151,8 @@ test("reports a context overflow without creating a CV", async (t) => {
   state.offer = { ...offer };
   created.length = 0;
   t.mock.method(generator, "generate", async () => {
-    throw new OllamaError(
-      "Les données dépassent la fenêtre de contexte d’Ollama. Réduisez la description ou les suggestions avant de réessayer.",
+    throw new LlmError(
+      "Les données dépassent la fenêtre de contexte du modèle. Réduisez la description ou les suggestions avant de réessayer.",
     );
   });
   const result = await generateOfferCv({ id: 1, expected: analysis });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 registerHooks({
@@ -13,12 +13,21 @@ registerHooks({
   },
 });
 
-const { analyseLocalAi } = await import(
-  pathToFileURL(resolve("lib", "analyze-offer-ollama.ts")).href
-);
+const { analyseOffer } = await import(pathToFileURL(resolve("lib", "analyze-offer.ts")).href);
 const { Analysis } = await import(pathToFileURL(resolve("lib", "analysis.ts")).href);
-const { localAiModel } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
+const { getLlmModel } = await import(pathToFileURL(resolve("lib", "llm.ts")).href);
 const { logger } = await import(pathToFileURL(resolve("lib", "logger.ts")).href);
+const previousDefaultModel = process.env.NINE_ROUTER_MODEL;
+const previousAnalysisModel = process.env.NINE_ROUTER_ANALYSIS_MODEL;
+process.env.NINE_ROUTER_MODEL = "synthetic/default-model";
+process.env.NINE_ROUTER_ANALYSIS_MODEL = "synthetic/analysis-model";
+const analysisModel = getLlmModel("analysis");
+after(() => {
+  if (previousDefaultModel === undefined) delete process.env.NINE_ROUTER_MODEL;
+  else process.env.NINE_ROUTER_MODEL = previousDefaultModel;
+  if (previousAnalysisModel === undefined) delete process.env.NINE_ROUTER_ANALYSIS_MODEL;
+  else process.env.NINE_ROUTER_ANALYSIS_MODEL = previousAnalysisModel;
+});
 
 const analysis = {
   resume: ["Résumé"],
@@ -33,32 +42,32 @@ const analysis = {
   incertitudes: [],
 };
 
-test("saves the model reported by Ollama rather than one in the generated content", async (t) => {
+test("saves the model reported by 9Router rather than one in generated content", async (t) => {
   t.mock.method(
     globalThis,
     "fetch",
     async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
       const request = JSON.parse(String(init?.body));
-      assert.equal(request.model, localAiModel);
-      assert.equal(request.format, "json");
+      assert.equal(request.model, analysisModel);
+      assert.equal(request.response_format.type, "json_object");
       return Response.json({
         model: "actual-model:123",
-        message: { content: JSON.stringify({ ...analysis, model: 123 }) },
+        choices: [{ message: { content: JSON.stringify({ ...analysis, model: 123 }) } }],
       });
     },
   );
 
-  const saved = JSON.stringify(await analyseLocalAi("offre", "CV"));
+  const saved = JSON.stringify(await analyseOffer("offre", "CV"));
   assert.equal(Analysis.parse(JSON.parse(saved)).model, "actual-model:123");
 });
 
-test("uses the requested model when Ollama omits its model", async (t) => {
+test("uses the configured model when 9Router omits its model", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: { content: JSON.stringify(analysis) } }),
+    Response.json({ choices: [{ message: { content: JSON.stringify(analysis) } }] }),
   );
-  const saved = JSON.stringify(await analyseLocalAi("offre", "CV"));
+  const saved = JSON.stringify(await analyseOffer("offre", "CV"));
   const reloaded = Analysis.parse(JSON.parse(saved));
-  assert.equal(reloaded.model, localAiModel);
+  assert.equal(reloaded.model, analysisModel);
   assert.equal(reloaded.score, 70);
 });
 
@@ -75,15 +84,19 @@ test("rejects partial and malformed analyses without fabricating a score or logg
   const sensitive = "synthetic-private-marker";
   const mocked = t.mock.method(globalThis, "fetch");
   for (const content of ['{"score": 42}', sensitive, JSON.stringify({ ...analysis, score: -1 })]) {
-    mocked.mock.mockImplementation(async () => Response.json({ message: { content } }));
-    await assert.rejects(analyseLocalAi("offre", sensitive), /analyse valide/);
+    mocked.mock.mockImplementation(async () =>
+      Response.json({ choices: [{ message: { content } }] }),
+    );
+    await assert.rejects(analyseOffer("offre", sensitive), /analyse valide/);
   }
   mocked.mock.mockImplementation(async () =>
     Response.json({
-      message: { content: JSON.stringify({ ...analysis, justification: sensitive }) },
+      choices: [
+        { message: { content: JSON.stringify({ ...analysis, justification: sensitive }) } },
+      ],
     }),
   );
-  assert.equal((await analyseLocalAi("offre", sensitive)).justification, sensitive);
+  assert.equal((await analyseOffer("offre", sensitive)).justification, sensitive);
   assert.equal(warn.mock.callCount(), 3);
   const loggedArguments = [...trace.mock.calls, ...warn.mock.calls, ...debug.mock.calls].flatMap(
     ({ arguments: args }) => args,

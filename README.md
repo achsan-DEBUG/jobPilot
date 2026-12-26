@@ -1,8 +1,8 @@
 # JobPilot
 
 JobPilot est une application locale pour suivre ses candidatures, gérer ses CV LaTeX et comparer une
-offre à son CV avec Ollama. Les versions enregistrées peuvent être compilées côté serveur, affichées
-dans le navigateur avec PDF.js et téléchargées en PDF après
+offre à son CV avec 9Router. Les versions enregistrées peuvent être compilées côté serveur,
+affichées dans le navigateur avec PDF.js et téléchargées en PDF après
 [préparation de MiKTeX](doc/setup.md#préparer-le-moteur-pdf-windows).
 
 ## Démarrage rapide
@@ -18,7 +18,7 @@ npm run dev
 
 Ces commandes initialisent la base locale avec le schéma actuel. Ouvrez <http://127.0.0.1:3000>. Le
 fichier `.env.local` existant est conservé. L'analyse nécessite aussi
-[Ollama et un modèle installé](doc/ollama.md).
+[9Router configuré](doc/9router.md).
 
 ## Données
 
@@ -30,8 +30,8 @@ Sauvegardez vos données personnelles en lieu sûr.
 ## Documentation
 
 - [Installation et démarrage](doc/setup.md)
-- [Configuration d'Ollama](doc/ollama.md)
-- [État de l'intégration Gemini](doc/gemini.md)
+- [Configuration de 9Router](doc/9router.md)
+- [Adaptateur Ollama conservé](doc/ollama.md)
 - [Installation du script Tampermonkey](doc/tampermonkey.md)
 - [Guide utilisateur](doc/user-guide.md)
 - [Guide développeur](doc/developer.md)

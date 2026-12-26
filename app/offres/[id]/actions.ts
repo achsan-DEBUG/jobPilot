@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { readStoredAnalysis, updateSuggestions } from "@/lib/cv-suggestions";
-import { generateCv } from "@/lib/generate-cv-ollama";
-import { OllamaError } from "@/lib/ollama-client";
+import { generateCv } from "@/lib/generate-cv";
+import { LlmError } from "@/lib/llm-client";
 import { logger } from "@/lib/logger";
 import { pruneCvPdfs } from "@/lib/cv-render";
 
@@ -129,14 +129,10 @@ export async function generateOfferCv(input: {
   } catch (error) {
     logger.error(
       "Échec de la génération du CV.",
-      error instanceof OllamaError
-        ? "OllamaError"
-        : error instanceof Error
-          ? error.name
-          : "unknown",
+      error instanceof LlmError ? "LlmError" : error instanceof Error ? error.name : "unknown",
     );
-    if (error instanceof OllamaError) return { error: error.message };
-    return { error: "Génération impossible. Vérifiez Ollama et réessayez." };
+    if (error instanceof LlmError) return { error: error.message };
+    return { error: "Génération impossible. Vérifiez 9Router et réessayez." };
   }
 }
 

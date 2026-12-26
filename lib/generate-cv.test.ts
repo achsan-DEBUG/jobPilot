@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 registerHooks({
@@ -12,24 +12,36 @@ registerHooks({
   },
 });
 
-const { generateCv } = await import(pathToFileURL(resolve("lib", "generate-cv-ollama.ts")).href);
+const { generateCv } = await import(pathToFileURL(resolve("lib", "generate-cv.ts")).href);
 const latex = "% titre\n\\documentclass{article}\n\\begin{document}\nCV\n\\end{document}";
+const previousDefaultModel = process.env.NINE_ROUTER_MODEL;
+const previousCvModel = process.env.NINE_ROUTER_CV_MODEL;
+process.env.NINE_ROUTER_MODEL = "synthetic/default-model";
+process.env.NINE_ROUTER_CV_MODEL = "synthetic/cv-model";
+after(() => {
+  if (previousDefaultModel === undefined) delete process.env.NINE_ROUTER_MODEL;
+  else process.env.NINE_ROUTER_MODEL = previousDefaultModel;
+  if (previousCvModel === undefined) delete process.env.NINE_ROUTER_CV_MODEL;
+  else process.env.NINE_ROUTER_CV_MODEL = previousCvModel;
+});
 
-test("sends the master, suggestions, and contextual offer to local Ollama", async (t) => {
+test("sends the master, suggestions, and contextual offer to 9Router", async (t) => {
   t.mock.method(
     globalThis,
     "fetch",
     async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-      assert.equal(input, "http://localhost:11434/api/chat");
+      assert.equal(String(input), "http://localhost:20128/v1/chat/completions");
       const body = JSON.parse(String(init?.body));
       assert.equal(body.stream, false);
-      assert.equal(body.options.num_ctx, 16384);
+      assert.equal(body.model, "synthetic/cv-model");
       assert.match(body.messages[0].content, /sources de vérité/);
       assert.match(body.messages[0].content, /contexte/);
       assert.match(body.messages[0].content, /Master synthetic/);
       assert.match(body.messages[0].content, /Suggestion synthetic/);
       assert.match(body.messages[0].content, /Offer synthetic/);
-      return Response.json({ message: { content: `\`\`\`latex\n${latex}\n\`\`\`` } });
+      return Response.json({
+        choices: [{ message: { content: `\`\`\`latex\n${latex}\n\`\`\`` } }],
+      });
     },
   );
   assert.equal(
@@ -45,7 +57,7 @@ test("sends the master, suggestions, and contextual offer to local Ollama", asyn
 test("normalizes doubled backslashes before LaTeX commands", async (t) => {
   const document = latex.replace("CV", "\\renewcommand\\labelitemi{bullet}\nCV");
   t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: { content: document.replaceAll("\\", "\\\\") } }),
+    Response.json({ choices: [{ message: { content: document.replaceAll("\\", "\\\\") } }] }),
   );
   assert.equal(await generateCv("", [], ""), document);
 });
@@ -58,26 +70,32 @@ test("normalizes a doubled command after an already single backslash command", a
   const response = document
     .replace("\\labelitemi", "\\\\labelitemi")
     .replace("\\secondColumn", "\\\\secondColumn");
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: response } }));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: response } }] }),
+  );
   assert.equal(await generateCv("", [], ""), document);
 });
 
 test("preserves line breaks and commands immediately following a line break", async (t) => {
   const document = latex.replace("CV", "First line\\\\\nSecond line\\\\\\textbf{bold}");
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: document } }));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: document } }] }),
+  );
   assert.equal(await generateCv("", [], ""), document);
 });
 
 test("converts literal CRLF escape sequences to line breaks without adding blank lines", async (t) => {
   const document = latex.replace("CV", "}%\n2024}}\n\\textbf{CV}");
   const response = document.replace("}%\n", "}%\\r\\n\n").replace("2024}}\n", "2024}}\\r\\n");
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content: response } }));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: response } }] }),
+  );
   assert.equal(await generateCv("", [], ""), document);
 });
 
 test("rejects incomplete or oversized LaTeX instead of returning a CV", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ message: { content: "Not LaTeX" } }),
+    Response.json({ choices: [{ message: { content: "Not LaTeX" } }] }),
   );
   await assert.rejects(generateCv("", [], ""), /LaTeX complet/);
   for (const content of [
@@ -85,7 +103,9 @@ test("rejects incomplete or oversized LaTeX instead of returning a CV", async (t
     latex.replace("\\begin{document}", ""),
     latex.replace("CV", "x".repeat(500000)),
   ]) {
-    fetchMock.mock.mockImplementation(async () => Response.json({ message: { content } }));
+    fetchMock.mock.mockImplementation(async () =>
+      Response.json({ choices: [{ message: { content } }] }),
+    );
     await assert.rejects(generateCv("", [], ""), /LaTeX complet/);
   }
 });

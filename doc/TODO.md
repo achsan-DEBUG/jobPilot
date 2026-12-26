@@ -38,7 +38,7 @@ in the browser.
 
 ## 9. Format offer descriptions with an LLM (done)
 
-The description panel supports Markdown preview, editing, copying, and reviewed Ollama formatting.
+The description panel supports Markdown preview, editing, copying, and reviewed 9Router formatting.
 
 ## 10. Generate an offer-specific CV
 

@@ -10,5 +10,4 @@ const globalForDb = globalThis as typeof globalThis & { jobPilotDb?: ReturnType<
 export const db = (globalForDb.jobPilotDb ??= createDb());
 export { FIELDS, STATUSES } from "./offer-fields";
 
-// Import de la fonction d'analyse locale
-export { analyseLocalAi } from "./analyze-offer-ollama";
+export { analyseOffer } from "./analyze-offer";

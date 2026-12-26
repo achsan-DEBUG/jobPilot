@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { formatOffer } from "@/lib/format-offer-ollama";
+import { formatOffer } from "@/lib/format-offer";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
 import { logger } from "@/lib/logger";
-import { OllamaError } from "@/lib/ollama-client";
+import { LlmError } from "@/lib/llm-client";
 
 export async function POST(request: Request) {
   logger.debug("Demande de mise en forme d’une description d’offre.");
@@ -49,18 +49,14 @@ export async function POST(request: Request) {
   } catch (error) {
     logger.error(
       "Échec de la mise en forme de la description.",
-      error instanceof OllamaError
-        ? "OllamaError"
-        : error instanceof Error
-          ? error.name
-          : "unknown",
+      error instanceof LlmError ? "LlmError" : error instanceof Error ? error.name : "unknown",
     );
     return Response.json(
       {
         error:
-          error instanceof OllamaError
+          error instanceof LlmError
             ? error.message
-            : "Impossible de mettre en forme cette description sans risque, ou Ollama est indisponible. Réessayez ou modifiez-la manuellement.",
+            : "Impossible de mettre en forme cette description sans risque, ou 9Router est indisponible. Réessayez ou modifiez-la manuellement.",
       },
       { status: 422 },
     );

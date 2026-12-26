@@ -23,8 +23,8 @@ visibles dans l’aperçu. Les caractères de syntaxe Markdown peuvent modifier 
 bouton **Copier** copie la source en mode source, ou le contenu mis en forme en HTML et en texte en
 mode aperçu. La copie HTML dépend des autorisations et des capacités du navigateur.
 
-Avec [Ollama configuré](ollama.md), **Format offre** propose des titres et des listes sans réécrire
-le texte. Vérifiez la proposition : **Accepter et enregistrer** remplace immédiatement la
+Avec [9Router configuré](9router.md), **Format offre** propose des titres et des listes sans
+réécrire le texte. Vérifiez la proposition : **Accepter et enregistrer** remplace immédiatement la
 description enregistrée, y compris avec vos modifications non enregistrées ; **Refuser** conserve
 votre texte. Aucun historique de description n’est conservé. Si la mise en forme ne peut pas
 préserver le texte en toute sécurité, modifiez-le manuellement. La description est limitée à 30 000
@@ -87,8 +87,8 @@ non enregistrées. La copie dépend des autorisations et des capacités du navig
 
 ## Analyser une offre
 
-Configurez [Ollama](ollama.md), importez votre CV maître et ajoutez une description à l'offre. Sur
-la page de l'offre, sélectionnez **Analyser avec Local AI**. Vous pouvez ensuite consulter le score,
+Configurez [9Router](9router.md), importez votre CV maître et ajoutez une description à l'offre. Sur
+la page de l'offre, sélectionnez **Analyser avec 9Router**. Vous pouvez ensuite consulter le score,
 les points forts, les lacunes et les suggestions, puis actualiser l'analyse.
 
 Le score et les suggestions sont indicatifs : vérifiez-les avant de modifier votre CV. Certaines
@@ -103,9 +103,10 @@ maximum 100 suggestions de 30 000 caractères chacune.
 
 Pour **Générer un CV**, importez un CV maître et enregistrez au moins une suggestion non vide.
 Enregistrez ou annulez d'abord les modifications en cours. Le CV maître complet, les suggestions non
-vides et la description enregistrée de l'offre sont envoyés à Ollama local ; la description ne sert
-que de contexte. Vérifiez les faits et le LaTeX généré avant utilisation : l'IA peut se tromper et
-la compilation n'est pas vérifiée automatiquement.
+vides et la description enregistrée de l'offre sont envoyés à 9Router, puis éventuellement au
+fournisseur du modèle sélectionné ; la description ne sert que de contexte. Vérifiez les faits et le
+LaTeX généré avant utilisation : l'IA peut se tromper et la compilation n'est pas vérifiée
+automatiquement.
 
 Les versions générées apparaissent dans le panneau **CV** de l'offre et dans **Mes CV**. Ouvrez-les
 pour les consulter ou les télécharger. La suppression depuis l'offre nécessite une confirmation et

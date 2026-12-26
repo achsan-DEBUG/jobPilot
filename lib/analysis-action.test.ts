@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 const offerQuery = {
@@ -45,12 +45,20 @@ registerHooks({
   },
 });
 const { runAnalysis } = await import(pathToFileURL(resolve("app", "actions.ts")).href);
+const previousModel = process.env.NINE_ROUTER_MODEL;
+process.env.NINE_ROUTER_MODEL = "synthetic/analysis-model";
+after(() => {
+  if (previousModel === undefined) delete process.env.NINE_ROUTER_MODEL;
+  else process.env.NINE_ROUTER_MODEL = previousModel;
+});
 
 test("invalid or partial analysis responses never overwrite saved analysis or score", async (t) => {
   const update = t.mock.method(offerQuery, "updateAndCount");
   const mocked = t.mock.method(globalThis, "fetch");
   for (const content of ['{"score":42}', "invalid JSON"]) {
-    mocked.mock.mockImplementation(async () => Response.json({ message: { content } }));
+    mocked.mock.mockImplementation(async () =>
+      Response.json({ choices: [{ message: { content } }] }),
+    );
     const form = new FormData();
     form.set("id", "1");
     await assert.rejects(runAnalysis(form), (error: Error) => {
