@@ -47,12 +47,12 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
-    "globals": "^17.13.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "prisma": "~8.0.1",
     "tailwindcss": "^4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "overrides": {
     "effect": "3.22.1"
