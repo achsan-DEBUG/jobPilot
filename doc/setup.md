@@ -7,8 +7,9 @@
 - Les fichiers du projet, obtenus par clonage ou depuis une archive source.
 
 SQLite est fourni par les dépendances du projet : aucune installation séparée n'est nécessaire.
-[9Router](9router.md) est nécessaire pour les fonctions IA ; [Tampermonkey](tampermonkey.md) est
-facultatif pour capturer des offres.
+[9Router](9router.md) est nécessaire pour les fonctions IA ; son guide explique son installation
+avec Podman et WSL 2 sur Windows 11. [Tampermonkey](tampermonkey.md) est facultatif pour capturer
+des offres.
 
 La génération PDF nécessite Windows, PowerShell 7, MiKTeX portable et Perl portable. Elle reste
 facultative : l'application et le téléchargement `.tex` fonctionnent sans ces outils. Aucun lecteur
@@ -100,6 +101,53 @@ Ne remplacez pas ce lancement par une compilation sous le compte de l'applicatio
 
 Arrêtez JobPilot pendant l'installation et toute mise à jour du runtime. Ne pointez jamais
 `CV_RENDERER_ROOT` vers le dossier du projet, une installation partagée ou des données personnelles.
+
+Pour partir d'installations locales **portables** déjà fonctionnelles, utilisez
+[le script PowerShell](../scripts/init-cv-sandbox.ps1) ou
+[sa variante Bash](../scripts/init-cv-sandbox.sh). MiKTeX doit contenir `texmfs` (ou le chemin
+fourni doit être `texmfs` lui-même), avec latexmk déjà installé. Le chemin Perl désigne la racine
+Strawberry contenant `perl\bin\perl.exe`, pas le dossier `bin`.
+
+```powershell
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable' -PerlDir 'C:\outils\strawberry-perl'
+```
+
+Depuis Git Bash/MSYS2, ou WSL avec l'interopérabilité Windows et `pwsh.exe` sur le `PATH` :
+
+```bash
+bash scripts/init-cv-sandbox.sh 'C:\outils\miktex-portable' 'C:\outils\strawberry-perl'
+```
+
+Les deux variantes copient les outils dans `CV_RENDERER_ROOT`, ou par défaut dans
+`data\cv-renderer\runtime`, puis vérifient Perl, pdfLaTeX et latexmk. Elles refusent une destination
+non vide, les liens/jonctions et tout chevauchement avec les sources. Elles ne téléchargent rien, ne
+modifient pas les installations sources ni `.env.local`. La copie ne change pas les ACL ; une
+préparation isolée applique puis retire les permissions temporaires habituelles. Une installation
+MiKTeX non portable dépendant de dossiers utilisateur externes n'est pas prise en charge. Bash
+délègue les opérations au script PowerShell ; il ne crée pas un moteur PDF Linux.
+
+Pour choisir une destination privée et lancer immédiatement la préparation isolée d'un CV autonome :
+
+```powershell
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable' -PerlDir 'C:\outils\strawberry-perl' `
+  -RuntimeDir 'C:\JobPilot-runtime' -MasterTex 'C:\prive\cv-maitre.tex'
+```
+
+```bash
+bash scripts/init-cv-sandbox.sh \
+  'C:\outils\miktex-portable' 'C:\outils\strawberry-perl' \
+  'C:\JobPilot-runtime' 'C:\prive\cv-maitre.tex'
+```
+
+Enregistrez une destination personnalisée dans `CV_RENDERER_ROOT` de `.env.local`, puis redémarrez
+JobPilot. Sans CV fourni, aucun manifeste n'est créé : effectuez la préparation ci-dessous pour
+activer les PDF. En cas d'échec de copie ou de vérification, le dossier partiel reste sans manifeste
+; utilisez une nouvelle destination vide après avoir corrigé la cause. Les scripts ne remplacent
+jamais un runtime existant.
+
+Pour une installation manuelle :
 
 Depuis le projet, créez `data\cv-renderer\runtime\miktex`, puis installez ou copiez **uniquement**
 le dossier `texmfs` d'une installation MiKTeX portable dans ce dossier. Extrayez Strawberry Perl
