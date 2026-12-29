@@ -31,7 +31,7 @@ Sauvegardez vos données personnelles en lieu sûr.
 
 - [Installation et démarrage](doc/setup.md)
 - [Configuration de 9Router](doc/9router.md)
-- [Adaptateur Ollama conservé](doc/ollama.md)
+- [Ollama : conteneur, installation locale et adaptateur direct](doc/ollama.md)
 - [Installation du script Tampermonkey](doc/tampermonkey.md)
 - [Guide utilisateur](doc/user-guide.md)
 - [Guide développeur](doc/developer.md)

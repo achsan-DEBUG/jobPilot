@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -21,25 +22,18 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "jobpilot-sandbox-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const miktex = join(root, "MiKTeX portable");
-  const perl = join(root, "Strawberry Perl");
   const runtime = join(root, "private runtime");
-  const files = [
-    join(miktex, "texmfs", "install", "miktex", "bin", "x64", "pdflatex.exe"),
-    join(miktex, "texmfs", "install", "scripts", "latexmk", "latexmk.pl"),
-    join(perl, "perl", "bin", "perl.exe"),
-  ];
-  for (const file of files) {
-    mkdirSync(join(file, ".."), { recursive: true });
-    writeFileSync(file, "invalid executable fixture\n");
-  }
+  const tex = join(miktex, "texmfs", "install", "miktex", "bin", "x64", "pdflatex.exe");
+  mkdirSync(join(tex, ".."), { recursive: true });
+  writeFileSync(tex, "invalid executable fixture\n");
   writeFileSync(join(miktex, "outside-texmfs.txt"), "do not copy\n");
-  return { root, miktex, perl, runtime, files };
+  return { root, miktex, runtime, tex };
 }
 
-function initialize({ miktex, perl, runtime }) {
+function initialize({ miktex, runtime }, ...args) {
   const result = spawnSync(
     "pwsh.exe",
-    ["-NoProfile", "-NonInteractive", "-File", script, miktex, perl, runtime],
+    ["-NoProfile", "-NonInteractive", "-File", script, miktex, runtime, ...args],
     { encoding: "utf8", timeout: 30_000 },
   );
   assert.ifError(result.error);
@@ -48,11 +42,11 @@ function initialize({ miktex, perl, runtime }) {
 
 test("rejects missing tools before creating the runtime", windows, (t) => {
   const data = fixture(t);
-  rmSync(data.files[1]);
+  rmSync(data.tex);
   const result = initialize(data);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Missing /);
-  assert.match(result.stderr, /latexmk\.pl/);
+  assert.match(result.stderr, /pdfLaTeX/);
   assert.equal(existsSync(data.runtime), false);
 });
 
@@ -63,13 +57,13 @@ test("preserves a populated runtime and its manifest", windows, (t) => {
   writeFileSync(manifest, "existing manifest\n");
   const result = initialize(data);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /RuntimeDir is not empty/);
+  assert.match(result.stderr, /RuntimeDir already exists/);
   assert.equal(readFileSync(manifest, "utf8"), "existing manifest\n");
 });
 
 test("rejects a runtime overlapping a source", windows, (t) => {
   const data = fixture(t);
-  data.runtime = join(data.perl, "runtime");
+  data.runtime = join(data.miktex, "runtime");
   const result = initialize(data);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /must not overlap/);
@@ -81,30 +75,45 @@ test("rejects source junctions without following or copying them", windows, (t) 
   const linked = join(data.root, "linked contents");
   mkdirSync(linked);
   writeFileSync(join(linked, "private.txt"), "not a runtime input\n");
-  symlinkSync(linked, join(data.perl, "linked"), "junction");
+  symlinkSync(linked, join(data.miktex, "texmfs", "install", "linked"), "junction");
   const result = initialize(data);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Links and junctions are not supported/);
+  assert.match(result.stderr, /Unexpected link or junction/);
   assert.equal(existsSync(data.runtime), false);
 });
 
-test("copies only texmfs and Perl, and leaves no manifest when tool checks fail", windows, (t) => {
+test("cleans a failed staged installation without creating the runtime", windows, (t) => {
   const data = fixture(t);
-  // Also accept the texmfs directory itself as the MiKTeX argument.
   data.miktex = join(data.miktex, "texmfs");
   const result = initialize(data);
   assert.notEqual(result.status, 0);
+  assert.equal(existsSync(data.runtime), false);
+  assert.equal(readFileSync(data.tex, "utf8"), "invalid executable fixture\n");
+});
+
+test("requires a CV for replacement and preserves the existing runtime", windows, (t) => {
+  const data = fixture(t);
+  mkdirSync(data.runtime);
+  const manifest = join(data.runtime, "manifest.json");
+  writeFileSync(manifest, "existing manifest\n");
+  const result = initialize(data, "-Replace");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /requires MasterTex/);
+  assert.equal(readFileSync(manifest, "utf8"), "existing manifest\n");
+});
+
+test("preserves the existing runtime when staged initialization fails", windows, (t) => {
+  const data = fixture(t);
+  mkdirSync(data.runtime);
+  const manifest = join(data.runtime, "manifest.json");
+  const master = join(data.root, "master.tex");
+  writeFileSync(manifest, "existing manifest\n");
+  writeFileSync(master, "synthetic input\n");
+  const result = initialize(data, "-MasterTex", master, "-Replace");
+  assert.notEqual(result.status, 0);
+  assert.equal(readFileSync(manifest, "utf8"), "existing manifest\n");
   assert.equal(
-    readFileSync(join(data.runtime, "perl", "perl", "bin", "perl.exe"), "utf8"),
-    "invalid executable fixture\n",
+    readdirSync(data.root).some((name) => name.includes(".staging-")),
+    false,
   );
-  assert.equal(
-    existsSync(
-      join(data.runtime, "miktex", "texmfs", "install", "scripts", "latexmk", "latexmk.pl"),
-    ),
-    true,
-  );
-  assert.equal(existsSync(join(data.runtime, "miktex", "outside-texmfs.txt")), false);
-  assert.equal(existsSync(join(data.runtime, "manifest.json")), false);
-  assert.equal(readFileSync(data.files[2], "utf8"), "invalid executable fixture\n");
 });

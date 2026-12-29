@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if (( $# < 2 || $# > 4 )); then
-    printf 'Usage: bash %s MIKTEX_DIR PERL_DIR [RUNTIME_DIR [MASTER_TEX]]\n' "$0" >&2
+if (( $# < 1 || $# > 4 )); then
+    printf 'Usage: bash %s MIKTEX_DIR [RUNTIME_DIR [MASTER_TEX [--replace]]]\n' "$0" >&2
     exit 1
 fi
 
@@ -32,12 +32,18 @@ arguments=(
     -NoLogo -NoProfile -NonInteractive
     -File "$(to_windows "$script_dir/init-cv-sandbox.ps1")"
     -MiktexDir "$(to_windows "$1")"
-    -PerlDir "$(to_windows "$2")"
 )
+if (( $# >= 2 )); then
+    arguments+=(-RuntimeDir "$(to_windows "$2")")
+fi
 if (( $# >= 3 )); then
-    arguments+=(-RuntimeDir "$(to_windows "$3")")
+    arguments+=(-MasterTex "$(to_windows "$3")")
 fi
 if (( $# == 4 )); then
-    arguments+=(-MasterTex "$(to_windows "$4")")
+    if [[ "$4" != "--replace" ]]; then
+        printf 'The fourth argument must be --replace.\n' >&2
+        exit 1
+    fi
+    arguments+=(-Replace)
 fi
 MSYS_NO_PATHCONV=1 exec pwsh.exe "${arguments[@]}"

@@ -15,6 +15,9 @@ const config: NextConfig = {
       "./node_modules/pdfjs-dist/web/images/**/*",
     ],
   },
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default config;

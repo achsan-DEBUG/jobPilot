@@ -7,13 +7,14 @@
 - Les fichiers du projet, obtenus par clonage ou depuis une archive source.
 
 SQLite est fourni par les dépendances du projet : aucune installation séparée n'est nécessaire.
-[9Router](9router.md) est nécessaire pour les fonctions IA ; son guide explique son installation
-avec Podman et WSL 2 sur Windows 11. [Tampermonkey](tampermonkey.md) est facultatif pour capturer
-des offres.
+[9Router](9router.md) est utilisé par défaut pour les fonctions IA. Son guide couvre Podman et
+Compose sur Windows ; [Ollama](ollama.md) peut fonctionner en conteneur ou sur Windows comme
+fournisseur de 9Router. L'adaptateur Ollama direct est conservé mais inactif.
+[Tampermonkey](tampermonkey.md) est facultatif pour capturer des offres.
 
-La génération PDF nécessite Windows, PowerShell 7, MiKTeX portable et Perl portable. Elle reste
-facultative : l'application et le téléchargement `.tex` fonctionnent sans ces outils. Aucun lecteur
-PDF installé sur le poste utilisateur n'est nécessaire.
+La génération PDF nécessite Windows, PowerShell 7 et MiKTeX portable. Elle reste facultative :
+l'application et le téléchargement `.tex` fonctionnent sans ces outils. Aucun lecteur PDF installé
+sur le poste utilisateur n'est nécessaire.
 
 ## Installation
 
@@ -88,8 +89,7 @@ après toute modification.
 
 ## Préparer le moteur PDF Windows
 
-Utilisez [MiKTeX portable](https://miktex.org/howto/portable-miktex),
-[Strawberry Perl portable](https://strawberryperl.com/releases.html) et
+Utilisez [MiKTeX portable](https://miktex.org/howto/portable-miktex) et
 [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows).
 Vérifiez les sommes de contrôle des archives avec celles publiées par leurs fournisseurs.
 
@@ -102,74 +102,57 @@ Ne remplacez pas ce lancement par une compilation sous le compte de l'applicatio
 Arrêtez JobPilot pendant l'installation et toute mise à jour du runtime. Ne pointez jamais
 `CV_RENDERER_ROOT` vers le dossier du projet, une installation partagée ou des données personnelles.
 
-Pour partir d'installations locales **portables** déjà fonctionnelles, utilisez
+Pour partir d'une installation locale **portable** déjà fonctionnelle, utilisez
 [le script PowerShell](../scripts/init-cv-sandbox.ps1) ou
 [sa variante Bash](../scripts/init-cv-sandbox.sh). MiKTeX doit contenir `texmfs` (ou le chemin
-fourni doit être `texmfs` lui-même), avec latexmk déjà installé. Le chemin Perl désigne la racine
-Strawberry contenant `perl\bin\perl.exe`, pas le dossier `bin`.
+fourni doit être `texmfs` lui-même). Perl et latexmk ne sont pas nécessaires.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
-  -MiktexDir 'C:\outils\miktex-portable' -PerlDir 'C:\outils\strawberry-perl'
+  -MiktexDir 'C:\outils\miktex-portable'
 ```
 
 Depuis Git Bash/MSYS2, ou WSL avec l'interopérabilité Windows et `pwsh.exe` sur le `PATH` :
 
 ```bash
-bash scripts/init-cv-sandbox.sh 'C:\outils\miktex-portable' 'C:\outils\strawberry-perl'
+bash scripts/init-cv-sandbox.sh 'C:\outils\miktex-portable'
 ```
 
-Les deux variantes copient les outils dans `CV_RENDERER_ROOT`, ou par défaut dans
-`data\cv-renderer\runtime`, puis vérifient Perl, pdfLaTeX et latexmk. Elles refusent une destination
-non vide, les liens/jonctions et tout chevauchement avec les sources. Elles ne téléchargent rien, ne
-modifient pas les installations sources ni `.env.local`. La copie ne change pas les ACL ; une
-préparation isolée applique puis retire les permissions temporaires habituelles. Une installation
-MiKTeX non portable dépendant de dossiers utilisateur externes n'est pas prise en charge. Bash
-délègue les opérations au script PowerShell ; il ne crée pas un moteur PDF Linux.
+Les scripts copient MiKTeX dans la variable d'environnement `CV_RENDERER_ROOT`, ou par défaut dans
+`data\cv-renderer\runtime`. Ils acceptent la jonction Scoop du dossier `config` mais refusent les
+liens dans les arbres copiés et tout chevauchement avec les sources. Seuls les fichiers de
+configuration TeX nécessaires sont repris depuis `config`, sans la configuration utilisateur MiKTeX.
+La copie ne télécharge rien et ne modifie ni la source ni `.env.local`. Elle reconstruit l'index
+privé et initialise pdfLaTeX avec un document synthétique hors sandbox, sans installation de
+packages ni shell escape. La compilation des CV reste isolée.
 
 Pour choisir une destination privée et lancer immédiatement la préparation isolée d'un CV autonome :
 
 ```powershell
 pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
-  -MiktexDir 'C:\outils\miktex-portable' -PerlDir 'C:\outils\strawberry-perl' `
+  -MiktexDir 'C:\outils\miktex-portable' `
   -RuntimeDir 'C:\JobPilot-runtime' -MasterTex 'C:\prive\cv-maitre.tex'
 ```
 
 ```bash
 bash scripts/init-cv-sandbox.sh \
-  'C:\outils\miktex-portable' 'C:\outils\strawberry-perl' \
-  'C:\JobPilot-runtime' 'C:\prive\cv-maitre.tex'
+  'C:\outils\miktex-portable' 'C:\JobPilot-runtime' 'C:\prive\cv-maitre.tex'
 ```
 
 Enregistrez une destination personnalisée dans `CV_RENDERER_ROOT` de `.env.local`, puis redémarrez
-JobPilot. Sans CV fourni, aucun manifeste n'est créé : effectuez la préparation ci-dessous pour
-activer les PDF. En cas d'échec de copie ou de vérification, le dossier partiel reste sans manifeste
-; utilisez une nouvelle destination vide après avoir corrigé la cause. Les scripts ne remplacent
-jamais un runtime existant.
-
-Pour une installation manuelle :
-
-Depuis le projet, créez `data\cv-renderer\runtime\miktex`, puis installez ou copiez **uniquement**
-le dossier `texmfs` d'une installation MiKTeX portable dans ce dossier. Extrayez Strawberry Perl
-portable dans `data\cv-renderer\runtime\perl`.
-
-Les chemins attendus sont :
-
-```text
-data\cv-renderer\runtime\miktex\texmfs\install\miktex\bin\x64\pdflatex.exe
-data\cv-renderer\runtime\miktex\texmfs\install\scripts\latexmk\latexmk.pl
-data\cv-renderer\runtime\perl\perl\bin\perl.exe
-```
-
-Installez latexmk dans cette copie privée, jamais dans l'installation partagée :
+JobPilot. Le script ne lit pas `.env.local` : indiquez aussi ce chemin avec `-RuntimeDir` ou dans
+l'environnement du processus. Sans CV fourni, aucun manifeste n'est créé : effectuez la préparation
+ci-dessous pour activer les PDF. Pour remplacer un runtime existant, arrêtez JobPilot et fournissez
+le CV :
 
 ```powershell
-$runtime = Join-Path $PWD 'data\cv-renderer\runtime'
-& "$runtime\perl\perl\bin\perl.exe" --version
-& "$runtime\miktex\texmfs\install\miktex\bin\x64\pdflatex.exe" --disable-installer --version
-& "$runtime\miktex\texmfs\install\miktex\bin\x64\miktex.exe" --disable-installer packages install latexmk
-Get-Command pwsh.exe
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable' -MasterTex 'C:\prive\cv-maitre.tex' -Replace
 ```
+
+Le remplacement est préparé et testé dans un dossier séparé. L'ancien runtime est conservé si la
+préparation ou la vérification après déplacement échoue. La variante Bash accepte `--replace` après
+les trois chemins.
 
 Le compte exécutant JobPilot doit pouvoir lire ces fichiers, modifier les ACL du runtime privé et
 créer des AppContainers. Seul le workspace de la compilation est accordé en écriture au compilateur
@@ -190,7 +173,8 @@ npm run cv:preflight -- 'C:\chemin\prive\cv-maitre.tex' provision
 
 Le dernier argument `provision` autorise explicitement l'installation de packages manquants pendant
 une première compilation opérateur. Cette étape n'est jamais accessible depuis le navigateur et
-conserve shell escape désactivé. latexmk relance pdfLaTeX pour résoudre les références.
+conserve shell escape désactivé. pdfLaTeX est relancé jusqu'à stabilisation des références, avec un
+maximum de cinq passages.
 
 La commande compile ensuite le même CV dans l'AppContainer, **sans réseau et sans installation de
 packages**. Elle vérifie l'en-tête et le marqueur de fin du PDF, supprime les fichiers temporaires
@@ -211,7 +195,7 @@ sont plus confirmés à jour.
 
 ### Dépanner la préparation
 
-- Perl ou latexmk absent : vérifiez les chemins portables ci-dessus.
+- pdfLaTeX absent : vérifiez le dossier MiKTeX portable fourni au script.
 - Package manquant : relancez la préparation opérateur avec `provision`.
 - Police absente : installez-la dans le runtime TeX privé, pas seulement sur votre session Windows.
 - Document non autonome : retirez les références aux fichiers externes.

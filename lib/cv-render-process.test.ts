@@ -2,9 +2,24 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { compilePdf, getRenderer, runtimeDigest, runProcess } from "./cv-render-process.ts";
+import {
+  compilePdf,
+  getRenderer,
+  needsPdfRerun,
+  runtimeDigest,
+  runProcess,
+} from "./cv-render-process.ts";
+
+test("recognizes LaTeX cross-reference rerun requests", () => {
+  assert.equal(
+    needsPdfRerun("LaTeX Warning: Label(s) may have changed. Rerun to get references right."),
+    true,
+  );
+  assert.equal(needsPdfRerun("Package rerunfilecheck Warning: Rerun to get outlines right"), true);
+  assert.equal(needsPdfRerun("Output written on main.pdf"), false);
+});
 
 test("runtime fingerprint changes with compiler inputs but ignores diagnostic logs", async () => {
   const directory = await mkdtemp(join(tmpdir(), "cv-digest-"));
@@ -23,6 +38,38 @@ test("runtime fingerprint changes with compiler inputs but ignores diagnostic lo
 });
 
 const native = process.platform === "win32" && process.env.CV_NATIVE_TESTS === "1";
+
+test(
+  "native pdfLaTeX repeats for references and rejects nonconverging documents",
+  { skip: !native },
+  async () => {
+    const renderer = await getRenderer();
+    let passes = 0;
+    const source = String.raw`\documentclass{article}
+\begin{document}
+See section \ref{target}.
+\section{Target}\label{target}
+\end{document}`;
+    const pdf = await compilePdf(source, renderer, {
+      onLaunch: async () => {
+        passes++;
+      },
+    });
+    assert.ok(pdf.byteLength > 100);
+    assert.ok(passes >= 2 && passes <= 5);
+    await assert.rejects(
+      compilePdf(
+        String.raw`\documentclass{article}
+\begin{document}
+\typeout{LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.}
+Test
+\end{document}`,
+        renderer,
+      ),
+      { category: "compile" },
+    );
+  },
+);
 
 test(
   "native MiKTeX compiles offline, rejects external inputs, and disables shell escape",
@@ -75,13 +122,12 @@ test(
       const base = {
         runtime: renderer.root,
         workspace: directory,
-        executable: renderer.perl,
+        executable: join(dirname(renderer.tex), "texlua.exe"),
         environment: [
           `SystemRoot=${process.env.SystemRoot}`,
           `TEMP=${directory}`,
           `TMP=${directory}`,
-          `PERL5LIB=${join(renderer.root, "perl", "perl", "lib")}`,
-          `PATH=${join(renderer.root, "perl", "perl", "bin")};${join(process.env.SystemRoot || "C:\\Windows", "System32")}`,
+          `PATH=${dirname(renderer.tex)};${join(process.env.SystemRoot || "C:\\Windows", "System32")}`,
           `USERPROFILE=${directory}`,
           `APPDATA=${directory}`,
           `LOCALAPPDATA=${directory}`,
@@ -90,18 +136,21 @@ test(
       };
       const result = join(directory, "result.txt");
       const secret = join(secretDir, "secret.txt");
+      const script = join(directory, "probe.lua");
       await writeFile(secret, "synthetic-private-marker");
+      await writeFile(
+        script,
+        `local f = io.open(arg[1], "r")
+local out = assert(io.open(arg[2], "w"))
+out:write(f and "accessible" or "blocked")
+if f then f:close() end
+out:close()`,
+      );
       await writeFile(
         request,
         JSON.stringify({
           ...base,
-          arguments: [
-            "-e",
-            "my ($secret, $result) = @ARGV; open my $out, '>', $result or die; " +
-              "if (open my $in, '<', $secret) { print $out 'accessible'; } else { print $out 'blocked'; }",
-            secret,
-            result,
-          ],
+          arguments: [script, secret, result],
         }),
       );
       const args = [
@@ -117,27 +166,31 @@ test(
       const address = server.address();
       assert.ok(address && typeof address !== "string");
       await writeFile(
-        request,
-        JSON.stringify({
-          ...base,
-          arguments: [
-            "-MIO::Socket::INET",
-            "-e",
-            "my $s = IO::Socket::INET->new(PeerAddr => '127.0.0.1', PeerPort => $ARGV[1], Proto => 'tcp', Timeout => 2); " +
-              "my $status = $s ? 'connected' : 'blocked'; open my $out, '>', $ARGV[0] or die; print $out $status;",
-            result,
-            String(address.port),
-          ],
-        }),
+        script,
+        `local socket = require("socket")
+local s = assert(socket.tcp())
+s:settimeout(2)
+local connected = s:connect("127.0.0.1", tonumber(arg[2]))
+local out = assert(io.open(arg[1], "w"))
+out:write(connected and "connected" or "blocked")
+out:close()
+s:close()`,
       );
-      assert.equal(await runProcess("pwsh.exe", args, { timeout: 50_000 }), 0);
-      assert.equal(await readFile(result, "utf8"), "blocked");
       await writeFile(
         request,
         JSON.stringify({
           ...base,
-          executable: renderer.perl,
-          arguments: ["-e", "while (1) {}"],
+          arguments: [script, result, String(address.port)],
+        }),
+      );
+      assert.equal(await runProcess("pwsh.exe", args, { timeout: 50_000 }), 0);
+      assert.equal(await readFile(result, "utf8"), "blocked");
+      await writeFile(script, "while true do end");
+      await writeFile(
+        request,
+        JSON.stringify({
+          ...base,
+          arguments: [script],
           timeout: 1,
         }),
       );

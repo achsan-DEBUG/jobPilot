@@ -112,7 +112,7 @@ Composants principaux :
 
 - [`lib/cv-render-model.ts`](../lib/cv-render-model.ts) : états et transitions.
 - [`lib/cv-render.ts`](../lib/cv-render.ts) : demandes, claims, métadonnées et PDF.
-- [`lib/cv-render-process.ts`](../lib/cv-render-process.ts) : lancement de latexmk et vérification
+- [`lib/cv-render-process.ts`](../lib/cv-render-process.ts) : lancement de pdfLaTeX et vérification
   du runtime.
 - [`scripts/cv-sandbox.ps1`](../scripts/cv-sandbox.ps1) : AppContainer et Job Object, sans réseau.
 - [`scripts/cv-preflight.ts`](../scripts/cv-preflight.ts) : préparation opérateur, hors HTTP.
@@ -150,8 +150,9 @@ npm test
 Remove-Item Env:\CV_NATIVE_TESTS
 ```
 
-Les tests synthétiques utilisent une base temporaire. Les CV personnels et journaux bruts de
-compilation ne doivent pas être publiés dans les sorties des tests.
+Le test d'isolation réseau utilise `texlua` et LuaSocket dans le runtime MiKTeX privé. Les tests
+synthétiques utilisent une base temporaire. Les CV personnels et journaux bruts de compilation ne
+doivent pas être publiés dans les sorties des tests.
 
 ## Journaux
 
