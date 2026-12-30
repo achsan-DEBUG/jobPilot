@@ -268,3 +268,103 @@ any candidate.
     [Docker: `docker container stop`](https://docs.docker.com/reference/cli/docker/container/stop/).
 
 [^docker-security]: [Docker Engine security](https://docs.docker.com/engine/security/).
+
+## Conception proposée pour JobPilot
+
+- **Statut :** conception non implémentée, remplaçant le bac à sable AppContainer pour les rendus.
+- **Validation :** l'utilisateur a compilé un CV représentatif avec l'exemple TeX Live. Les mentions
+  précédentes d'absence de test décrivent l'état de la recherche initiale.
+- **Cible :** Windows, Podman et Compose, sans Docker Desktop ni commande Docker ou Podman lancée
+  par le code TypeScript de JobPilot.
+
+### Options d'intégration
+
+| Option                | Principe                                                         | Compromis                                                                        |
+| --------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A. HTTP local         | JobPilot envoie le LaTeX à un service et reçoit le PDF.          | API simple ; le compilateur doit être isolé du réseau et des autres tâches.      |
+| B. Répertoire partagé | JobPilot dépose les tâches pour un worker sans réseau.           | Pas d'API HTTP ; protocole de fichiers, permissions et reprise à gérer.          |
+| C. Broker local       | Un broker pilote l'API du moteur et crée un conteneur par tâche. | Isolation par tâche ; accès privilégié au moteur et exploitation plus complexes. |
+
+**Choix : A.** Le partage de fichiers ci-dessous est interne au service ; JobPilot ne connaît que
+l'API HTTP. L'option C reste possible si un worker persistant n'offre pas l'isolation requise.
+
+### Architecture cible
+
+```text
+Navigateur -> route PDF Next.js -> orchestration et SQLite
+                                  |
+                                  | HTTP local : source -> PDF
+                                  v
+                            passerelle HTTP
+                                  |
+                         échange privé, une tâche
+                                  v
+                       worker TeX Live sans réseau
+```
+
+- Ajouter à [compose.yaml](../../scripts/compose.yaml) une passerelle HTTP et un worker TeX Live.
+  Épingler l'image TeX Live par digest ; versionner les images et la configuration de rendu.
+- Publier la passerelle sur `127.0.0.1`, avec port configurable et secret hors dépôt. Le worker n'a
+  pas de réseau ni accès au secret, à SQLite, aux fichiers personnels ou au socket Podman.
+- Partager un espace d'échange privé ; accepter une seule tâche à la fois, sans file contenant
+  d'autres CV. Si le worker est occupé, retourner une erreur temporaire.
+- Utiliser des noms générés, une publication atomique, des permissions restrictives et des lectures
+  sans suivi de liens. Supprimer source, PDF temporaires et journaux après chaque tâche et après
+  incident ; vérifier les permissions et le nettoyage des volumes Podman sous Windows.
+
+### Contrat HTTP et déroulement
+
+- `GET /v1/health` retourne la disponibilité et la révision du moteur. Celle-ci change avec l'image
+  TeX Live, le worker, les options ou la politique de compilation ; elle correspond à la
+  configuration déployée, sans constituer une attestation de sécurité.
+- `POST /v1/render` reçoit une source LaTeX autonome et la révision attendue. Refuser les sources
+  vides ou de plus de 500 000 octets UTF-8, les révisions différentes et les chemins, fichiers ou
+  options fournis par le client.
+- Compiler avec `pdflatex`, sans shell escape, dans un espace propre. Enregistrer et vérifier les
+  fichiers lus : seules les entrées de la tâche ou de l'arbre TeX autorisé sont admises. Conserver
+  la règle de convergence actuelle : cinq passes au maximum et 90 secondes au total.
+- Répondre avec `application/pdf` et la révision utilisée. JobPilot vérifie la révision, borne la
+  lecture à 16 MiB et valide le PDF avant stockage.
+- Distinguer les erreurs : entrée invalide (`400` ou `413`), compilation (`422`), délai (`504`),
+  limite de ressources, worker occupé ou service indisponible (`503`). Ne retourner ni source ni
+  journal TeX ; traduire les erreurs en messages français.
+- Imposer le délai côté service, même après déconnexion : terminer l'arbre de processus, nettoyer la
+  tâche et détecter les tâches abandonnées après redémarrage. L'annulation HTTP seule ne garantit
+  pas l'arrêt du compilateur.
+
+### Isolation et ressources
+
+- Utiliser `network_mode: none` pour le worker ; vérifier l'accès réseau réel sous Podman. Ce mode
+  ne supprime pas nécessairement la boucle locale du conteneur.
+- Exécuter TeX sans privilèges ni capacités ajoutées, avec racine en lecture seule et profil de
+  sécurité disponible. Ne monter que l'espace d'échange nécessaire.
+- Conserver les limites actuelles : 512 MiB de mémoire, 12 processus, 32 MiB de fichiers de travail
+  et 90 secondes. Borner les espaces temporaires, échanges et journaux ; interrompre la tâche en cas
+  de dépassement. Vérifier l'application effective des limites Podman et du volume.
+- Un worker persistant n'est pas automatiquement équivalent à AppContainer ou à un conteneur par
+  tâche. Vérifier l'absence d'accès aux autres tâches et l'arrêt des processus entre deux rendus ;
+  ne pas remplacer le bac à sable si ces garanties échouent.
+
+### Intégration dans l'application
+
+- Conserver réservation, états, déduplication et PDF dans SQLite dans
+  [cv-render.ts](../../lib/cv-render.ts), ainsi que l'interface et l'exécution asynchrone de la
+  [route PDF](../../app/cv/%5Bid%5D/pdf/route.ts).
+- Remplacer le lanceur Windows de [cv-render-process.ts](../../lib/cv-render-process.ts) par un
+  client HTTP serveur. Adapter les messages MiKTeX, [cv-preflight.ts](../../scripts/cv-preflight.ts)
+  et les scripts et tests du bac à sable.
+- Intégrer la révision du service et une nouvelle version du contrat à
+  [cv-render-key.ts](../../lib/cv-render-key.ts). Garder les anciens PDF comme résultats précédents.
+- Remplacer la reprise fondée sur `launcherPid` par une échéance et un contrôle du propriétaire :
+  une réponse tardive ne peut pas finaliser une réservation reprise. Vérifier si le champ peut
+  rester inutilisé ou nécessite une migration.
+
+### Validation avant remplacement
+
+- Tester Podman/Compose : publication locale, permissions, réseau, limites et nettoyage après panne.
+- Comparer les PDF de CV représentatifs : mise en page, polices, liens et convergence multi-passe.
+- Tester entrées et PDF invalides, échec TeX, service occupé ou arrêté, réponse tronquée, changement
+  de révision, délai et arrêt de tous les processus.
+- Vérifier les accès aux fichiers privés, au réseau et aux autres tâches, le shell escape et les
+  liens dans l'espace d'échange.
+- Tester déduplication, concurrence, reprise, réponse tardive, cache et accès au PDF précédent.
