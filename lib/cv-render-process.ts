@@ -28,8 +28,6 @@ const manifestSchema = z.object({
 export interface Renderer {
   root: string;
   fingerprint: string;
-  perl: string;
-  latexmk: string;
   tex: string;
 }
 let configuration: Promise<Renderer> | undefined;
@@ -97,14 +95,29 @@ export async function rendererPaths(root: string) {
   if (entries.some((name) => !["miktex", "perl", "manifest.json"].includes(name))) {
     throw new CvRenderError("unavailable");
   }
-  const perl = join(root, "perl", "perl", "bin", "perl.exe");
   const tex = join(root, "miktex", "texmfs", "install", "miktex", "bin", "x64", "pdflatex.exe");
-  const latexmk = join(root, "miktex", "texmfs", "install", "scripts", "latexmk", "latexmk.pl");
-  for (const path of [perl, tex, latexmk]) {
-    if (!(await stat(/*turbopackIgnore: true*/ path)).isFile())
-      throw new CvRenderError("unavailable");
+  if (!(await stat(/*turbopackIgnore: true*/ tex)).isFile()) throw new CvRenderError("unavailable");
+  return { tex };
+}
+
+/** Identifies LaTeX's requests for another pass without exposing its log. */
+export function needsPdfRerun(log: string): boolean {
+  return /Rerun to get|Label\(s\) may have changed|(?:please )?rerun (?:pdf)?latex/i.test(log);
+}
+
+/** Fingerprints cross-reference files generated in the current workspace. */
+async function referenceDigest(workspace: string): Promise<string> {
+  const hash = createHash("sha256");
+  const entries = (await readdir(workspace, { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && /\.(aux|toc|out|lof|lot)$/i.test(entry.name))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+  for (const entry of entries) {
+    hash
+      .update(entry.name)
+      .update("\0")
+      .update(await readFile(join(workspace, entry.name)));
   }
-  return { perl, tex, latexmk };
+  return hash.digest("hex");
 }
 
 async function validateInputs(workspace: string, root: string): Promise<void> {
@@ -214,19 +227,16 @@ export async function compilePdf(
   const jobs = resolve("data", "cv-renderer", "jobs");
   await mkdir(jobs, { recursive: true, mode: 0o700 });
   const workspace = await mkdtemp(join(jobs, "cv-"));
-  const requestPath = join(jobs, `${randomUUID()}.json`);
   try {
     await writeFile(join(workspace, "main.tex"), source, { mode: 0o600 });
     const arguments_ = [
-      renderer.latexmk,
-      "-norc",
-      "-pdf",
-      "-interaction=nonstopmode",
-      "-halt-on-error",
-      "-file-line-error",
-      "-e",
-      '$bibtex_use = 0; $max_repeat = 5; $makeindex = ""; $biber = ""; $bibtex = "";',
-      `-pdflatex="${renderer.tex}" --${options.provision ? "enable" : "disable"}-installer --disable-write18 --dont-parse-first-line --recorder %O %S`,
+      `--${options.provision ? "enable" : "disable"}-installer`,
+      "--disable-write18",
+      "--dont-parse-first-line",
+      "--recorder",
+      "--interaction=nonstopmode",
+      "--halt-on-error",
+      "--file-line-error",
       "main.tex",
     ];
     const env: NodeJS.ProcessEnv = {
@@ -234,65 +244,86 @@ export async function compilePdf(
       SystemRoot: process.env.SystemRoot,
       WINDIR: process.env.SystemRoot,
       COMSPEC: join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe"),
-      PATH: [
-        dirname(renderer.tex),
-        dirname(renderer.perl),
-        join(process.env.SystemRoot || "C:\\Windows", "System32"),
-      ].join(";"),
+      PATH: [dirname(renderer.tex), join(process.env.SystemRoot || "C:\\Windows", "System32")].join(
+        ";",
+      ),
       TEMP: workspace,
       TMP: workspace,
       USERPROFILE: workspace,
       APPDATA: workspace,
       LOCALAPPDATA: workspace,
       HOME: workspace,
-      PERL5LIB: join(renderer.root, "perl", "perl", "lib"),
     };
-    let code: number;
-    if (options.provision) {
-      // Provisioning is an explicit operator-only CLI step, never reachable through HTTP.
-      code = await runProcess(renderer.perl, arguments_, { cwd: workspace, env, timeout: 600_000 });
-    } else {
-      const request = JSON.stringify({
-        runtime: renderer.root,
-        workspace,
-        executable: renderer.perl,
-        arguments: arguments_,
-        environment: Object.entries(env)
-          .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-          .map(([key, value]) => `${key}=${value}`)
-          .sort(),
-        timeout: RENDER_TIMEOUT_SECONDS,
-      });
-      code = await runProcess(
-        "pwsh.exe",
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-File",
-          resolve("scripts", "cv-sandbox.ps1"),
-          "-RequestPath",
-          requestPath,
-        ],
-        {
-          timeout: (RENDER_TIMEOUT_SECONDS + 30) * 1000,
-          onSpawn: async (pid) => {
-            await options.onLaunch?.(pid);
-            await writeFile(requestPath, request, { mode: 0o600 });
-          },
-        },
-      );
+    const deadline = Date.now() + (options.provision ? 600_000 : RENDER_TIMEOUT_SECONDS * 1000);
+    let previousReferences: string | undefined;
+    let converged = false;
+    for (let pass = 0; pass < 5; pass++) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new CvRenderError("timeout");
+      let code: number;
+      if (options.provision) {
+        // Provisioning is an explicit operator-only CLI step, never reachable through HTTP.
+        code = await runProcess(renderer.tex, arguments_, {
+          cwd: workspace,
+          env,
+          timeout: remaining,
+        });
+      } else {
+        const requestPath = join(jobs, `${randomUUID()}.json`);
+        const seconds = Math.max(1, Math.ceil(remaining / 1000));
+        const request = JSON.stringify({
+          runtime: renderer.root,
+          workspace,
+          executable: renderer.tex,
+          arguments: arguments_,
+          environment: Object.entries(env)
+            .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+            .map(([key, value]) => `${key}=${value}`)
+            .sort(),
+          timeout: seconds,
+        });
+        try {
+          code = await runProcess(
+            "pwsh.exe",
+            [
+              "-NoProfile",
+              "-NonInteractive",
+              "-File",
+              resolve("scripts", "cv-sandbox.ps1"),
+              "-RequestPath",
+              requestPath,
+            ],
+            {
+              timeout: remaining + 30_000,
+              onSpawn: async (pid) => {
+                await options.onLaunch?.(pid);
+                await writeFile(requestPath, request, { mode: 0o600 });
+              },
+            },
+          );
+        } finally {
+          await rm(requestPath, { force: true });
+        }
+      }
+      if (code !== 0) {
+        throw new CvRenderError(code === 124 ? "timeout" : code === 125 ? "limit" : "compile");
+      }
+      if (!options.provision) await validateInputs(workspace, renderer.root);
+      const references = await referenceDigest(workspace);
+      const log = await readFile(join(workspace, "main.log"), "utf8");
+      if (references === previousReferences && !needsPdfRerun(log)) {
+        converged = true;
+        break;
+      }
+      previousReferences = references;
     }
-    if (code !== 0) {
-      throw new CvRenderError(code === 124 ? "timeout" : code === 125 ? "limit" : "compile");
-    }
-    if (!options.provision) await validateInputs(workspace, renderer.root);
+    if (!converged) throw new CvRenderError("compile");
     const path = join(workspace, "main.pdf");
     if (!(await stat(path)).isFile()) throw new CvRenderError("compile");
     const bytes = await readFile(path);
     validatePdf(bytes);
     return bytes;
   } finally {
-    await rm(requestPath, { force: true });
     await rm(workspace, { recursive: true, force: true });
   }
 }

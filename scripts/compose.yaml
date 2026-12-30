@@ -1,0 +1,30 @@
+services:
+  9router:
+    image: docker.io/decolua/9router:latest
+    ports:
+      - "127.0.0.1:20128:20128"
+    environment:
+      DATA_DIR: /app/data
+      INITIAL_PASSWORD: jobpilot
+    volumes:
+      - ../data/9router:/app/data
+
+  ollama:
+    # NVIDIA GPU support for Ollama
+    image: docker.io/ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ../data/ollama:/root/.ollama
+    devices:
+      - nvidia.com/gpu=all
+
+    # # Radeon ROCm support for Ollama
+    # image: docker.io/ollama/ollama:rocm
+    # ports:
+    #   - "127.0.0.1:11434:11434"
+    # volumes:
+    #   - ../data/ollama:/root/.ollama
+    # devices:
+    #   - /dev/kfd:/dev/kfd
+    #   - /dev/dri:/dev/dri

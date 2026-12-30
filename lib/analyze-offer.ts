@@ -2,15 +2,16 @@ import "server-only";
 import { z } from "zod";
 import { Analysis } from "@/lib/analysis";
 import { logger } from "@/lib/logger";
-import { chatWithOllama, localAiModel, OllamaError } from "@/lib/ollama-client";
+import { chatWithLlm, getLlmModel } from "@/lib/llm";
+import { LlmError } from "@/lib/llm-client";
 
-export { localAiModel } from "@/lib/ollama-client";
+export { getLlmModel } from "@/lib/llm";
 
-export async function analyseLocalAi(
+export async function analyseOffer(
   offer: string,
   profile: string,
 ): Promise<z.infer<typeof Analysis>> {
-  logger.debug("Démarrage de l’analyse Local AI.");
+  logger.debug("Démarrage de l’analyse de l’offre.");
   const prompt = `Tu es un recruteur senior. Compare l'offre au CV (LaTeX) de façon honnête et concise, en français.
 
 Règles :
@@ -31,26 +32,26 @@ ${offer}
 ${profile}
 </profil>`;
 
-  logger.trace("Appel du modèle Local AI : %s.", localAiModel);
+  logger.trace("Appel du modèle 9Router : %s.", getLlmModel("analysis") ?? "non configuré");
 
-  const { content, model } = await chatWithOllama({ prompt, format: "json" });
+  const { content, model } = await chatWithLlm({ flow: "analysis", prompt, format: "json" });
   let parsed: z.infer<typeof Analysis>;
   try {
-    logger.trace("Validation de la réponse d’analyse Local AI.");
+    logger.trace("Validation de la réponse d’analyse.");
     const json = content.replace(/^```json\s*\n([\s\S]*?)\n```\s*$/i, "$1");
     parsed = { ...Analysis.omit({ model: true }).parse(JSON.parse(json)), model };
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError) {
-      logger.warn("La réponse Local AI ne respecte pas le schéma attendu.");
-      throw new OllamaError(
-        "La réponse d’Ollama ne contient pas une analyse valide. Relancez l’analyse.",
+      logger.warn("La réponse du modèle ne respecte pas le schéma attendu.");
+      throw new LlmError(
+        "La réponse du modèle ne contient pas une analyse valide. Relancez l’analyse.",
         { cause: error },
       );
     }
     throw error;
   }
-  logger.debug("Analyse Local AI terminée.");
+  logger.debug("Analyse de l’offre terminée.");
   return parsed;
 }
 
-export default { analyseLocalAi };
+export default { analyseOffer };

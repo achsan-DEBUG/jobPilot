@@ -1,9 +1,9 @@
 "use server";
-import { analyseLocalAi } from "@/lib/analyze-offer-ollama";
+import { analyseOffer } from "@/lib/analyze-offer";
 import { db, STATUSES } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { DESCRIPTION_LIMIT } from "@/lib/offer-format";
-import { OllamaError } from "@/lib/ollama-client";
+import { LlmError } from "@/lib/llm-client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -168,7 +168,7 @@ export async function runAnalysis(f: FormData) {
       throw new Error(
         "Renseignez d'abord la description de l'offre et importez votre CV maître dans « Mes CV ».",
       );
-    const a = await analyseLocalAi(
+    const a = await analyseOffer(
       `Intitulé : ${o.title}\nEntreprise : ${o.company}\nLocalisation : ${o.location}\nContrat : ${o.contract}\n\nDescription :\n${o.description}`,
       profile,
     );
@@ -180,10 +180,10 @@ export async function runAnalysis(f: FormData) {
   } catch (e) {
     logger.error(
       "Échec de l’analyse de candidature.",
-      e instanceof OllamaError ? "OllamaError" : e instanceof Error ? e.name : "unknown",
+      e instanceof LlmError ? "LlmError" : e instanceof Error ? e.name : "unknown",
     );
     error =
-      e instanceof OllamaError || (e instanceof Error && e.name === "Error")
+      e instanceof LlmError || (e instanceof Error && e.name === "Error")
         ? e.message
         : "L'analyse a échoué (réseau ou réponse invalide). Réessayez.";
   }

@@ -15,11 +15,11 @@ Object.defineProperty(globalThis, "__formatOfferDb", { value: db });
 
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__formatOfferDb;",
-  "@/lib/format-offer-ollama": `import { OllamaError } from "@/lib/ollama-client";
+  "@/lib/format-offer": `import { LlmError } from "@/lib/llm-client";
     export async function formatOffer(source) {
-      if (source === "timeout") throw new OllamaError("Le délai de réponse d’Ollama est dépassé.");
+      if (source === "timeout") throw new LlmError("Le délai de réponse de 9Router est dépassé.");
       if (source === "unexpected") throw new Error("synthetic-private-marker");
-      return \`### \${source}\`;
+      return { description: \`# \${source}\`, model: "synthetic/format-model" };
     }`,
   "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
 };
@@ -61,13 +61,16 @@ test("formats same-host requests even when Next.js uses an internal request URL"
       }),
     );
     assert.equal(response.status, 200, JSON.stringify(headers));
-    assert.deepEqual(await response.json(), { description: "### Mission" });
+    assert.deepEqual(await response.json(), {
+      description: "# Mission",
+      model: "synthetic/format-model",
+    });
   }
 });
 
 test("rejects foreign, malformed, and wrong-port origins before accessing offers", async (t) => {
   t.mock.method(offerQuery, "first", async () => {
-    throw new Error("Rejected requests must not access the database or Ollama.");
+    throw new Error("Rejected requests must not access the database or 9Router.");
   });
 
   for (const origin of [
@@ -89,7 +92,7 @@ test("rejects foreign, malformed, and wrong-port origins before accessing offers
   }
 });
 
-test("returns safe Ollama errors and hides unexpected error details", async () => {
+test("returns safe 9Router errors and hides unexpected error details", async () => {
   for (const [description, expected] of [
     ["timeout", /délai de réponse/],
     ["unexpected", /Impossible de mettre en forme/],

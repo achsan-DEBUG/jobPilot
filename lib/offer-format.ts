@@ -4,12 +4,22 @@ import { z } from "zod";
 
 export const DESCRIPTION_LIMIT = 30000;
 
-const classifications = z.array(
-  z.object({
-    id: z.number().int().nonnegative(),
-    kind: z.enum(["paragraph", "heading", "bullet", "numbered"]),
-  }),
-);
+const classification = z.discriminatedUnion("kind", [
+  z
+    .object({
+      id: z.number().int().nonnegative(),
+      kind: z.literal("heading"),
+      level: z.number().int().min(1).max(6),
+    })
+    .strict(),
+  z
+    .object({
+      id: z.number().int().nonnegative(),
+      kind: z.enum(["paragraph", "bullet", "numbered"]),
+    })
+    .strict(),
+]);
+const classifications = z.array(classification);
 
 interface Node {
   type: string;
@@ -104,7 +114,8 @@ export function formatOfferFromClassification(source: string, value: unknown): s
   let result = "";
   let previous = "";
   for (const [index, line] of lines.entries()) {
-    const kind = choices[index].kind;
+    const choice = choices[index];
+    const kind = choice.kind;
     const separator =
       index === 0
         ? ""
@@ -112,7 +123,13 @@ export function formatOfferFromClassification(source: string, value: unknown): s
           ? "\n"
           : "\n\n";
     const prefix =
-      kind === "heading" ? "### " : kind === "bullet" ? "- " : kind === "numbered" ? "1. " : "";
+      choice.kind === "heading"
+        ? `${"#".repeat(choice.level)} `
+        : kind === "bullet"
+          ? "- "
+          : kind === "numbered"
+            ? "1. "
+            : "";
     result += `${separator}${prefix}${line.text}`;
     previous = kind;
   }

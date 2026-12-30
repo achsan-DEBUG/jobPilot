@@ -5,5 +5,5 @@ export function sourceHash(source: string): string {
 }
 
 export function renderKey(source: string, fingerprint: string): string {
-  return sourceHash(JSON.stringify([sourceHash(source), fingerprint, "pdflatex-latexmk-v2"]));
+  return sourceHash(JSON.stringify([sourceHash(source), fingerprint, "pdflatex-direct-v1"]));
 }

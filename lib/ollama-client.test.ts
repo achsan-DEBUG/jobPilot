@@ -12,7 +12,7 @@ registerHooks({
   },
 });
 
-const { chatWithOllama, localAiModel, OllamaError } = await import(
+const { chatWithOllama, ollamaModel, OllamaError, ollamaClient } = await import(
   pathToFileURL(resolve("lib", "ollama-client.ts")).href
 );
 
@@ -28,7 +28,7 @@ test("sends a single server-side chat request with shared defaults and optional 
       assert.equal(init.signal.aborted, false);
       const request = JSON.parse(String(init.body));
       assert.deepEqual(request, {
-        model: localAiModel,
+        model: ollamaModel,
         stream: false,
         ...(request.format ? { format: "json" } : {}),
         options: { temperature: 0.1, top_p: 0.85, num_ctx: 16384 },
@@ -53,6 +53,25 @@ test("sends a single server-side chat request with shared defaults and optional 
   const requests = mocked.mock.calls.map((call) => JSON.parse(String(call.arguments[1]?.body)));
   assert.equal(requests[0].format, "json");
   assert.equal(Object.hasOwn(requests[1], "format"), false);
+});
+
+test("exposes Ollama through the shared LLM client interface", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      const request = JSON.parse(String(init?.body));
+      assert.equal(request.model, "synthetic-ollama-model");
+      return Response.json({
+        model: "actual-ollama-model",
+        message: { content: "Synthetic response" },
+      });
+    },
+  );
+  assert.deepEqual(
+    await ollamaClient.chat({ prompt: "Synthetic prompt", model: "synthetic-ollama-model" }),
+    { content: "Synthetic response", model: "actual-ollama-model" },
+  );
 });
 
 test("rejects HTTP and context failures without forwarding raw response content", async (t) => {
@@ -159,7 +178,7 @@ test("clears the timeout after successfully reading the reply", async (t) => {
   );
   assert.deepEqual(await chatWithOllama({ prompt: "Synthetic prompt" }), {
     content: "Synthetic result",
-    model: localAiModel,
+    model: ollamaModel,
   });
   t.mock.timers.tick(200000);
   assert.equal(signal?.aborted, false);

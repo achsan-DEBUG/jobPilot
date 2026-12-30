@@ -7,12 +7,14 @@
 - Les fichiers du projet, obtenus par clonage ou depuis une archive source.
 
 SQLite est fourni par les dépendances du projet : aucune installation séparée n'est nécessaire.
-[Ollama](ollama.md) est nécessaire uniquement pour l'analyse IA ; [Tampermonkey](tampermonkey.md)
-est facultatif pour capturer des offres.
+[9Router](9router.md) est utilisé par défaut pour les fonctions IA. Son guide couvre Podman et
+Compose sur Windows ; [Ollama](ollama.md) peut fonctionner en conteneur ou sur Windows comme
+fournisseur de 9Router. L'adaptateur Ollama direct est conservé mais inactif.
+[Tampermonkey](tampermonkey.md) est facultatif pour capturer des offres.
 
-La génération PDF nécessite Windows, PowerShell 7, MiKTeX portable et Perl portable. Elle reste
-facultative : l'application et le téléchargement `.tex` fonctionnent sans ces outils. Aucun lecteur
-PDF installé sur le poste utilisateur n'est nécessaire.
+La génération PDF nécessite Windows, PowerShell 7 et MiKTeX portable. Elle reste facultative :
+l'application et le téléchargement `.tex` fonctionnent sans ces outils. Aucun lecteur PDF installé
+sur le poste utilisateur n'est nécessaire.
 
 ## Installation
 
@@ -55,7 +57,7 @@ migration déjà appliquée ; créez-en une nouvelle pour les évolutions suivan
 
 Dans `.env.local`, remplacez la valeur d'exemple de `JOBPILOT_TOKEN` par un secret personnel si vous
 utilisez le script navigateur. Ne partagez pas ce fichier. Consultez les guides [Ollama](ollama.md)
-et [Gemini](gemini.md) pour l'état et la configuration des moteurs IA.
+et [9Router](9router.md) pour la configuration du service IA.
 
 ## Configuration avancée
 
@@ -64,31 +66,30 @@ Les variables de `.env.local`, proposées dans [`.env.example`](../.env.example)
 - `LOG_LEVEL` : niveau des journaux serveur (`ERROR`, `WARN`, `INFO`, `DEBUG` ou `TRACE`). Par
   défaut : `DEBUG`. Une valeur invalide provoque une erreur. `TRACE` décrit les étapes secondaires
   sans journaliser les CV, les offres ni les prompts ; réservez-le aux diagnostics temporaires.
-- `OLLAMA_MODEL` : nom exact du modèle local installé, utilisé pour l'analyse des offres. Par défaut
-  : `qwen3.5:9b`. Consultez le guide [Ollama](ollama.md) pour le choix du modèle.
-- `OLLAMA_BASE_URL` : présente dans le fichier d'exemple mais non utilisée actuellement.
-  L'application contacte toujours Ollama à `http://localhost:11434`.
+- `NINE_ROUTER_BASE_URL` : URL de base compatible OpenAI ; valeur proposée :
+  `http://localhost:20128/v1`. Si JobPilot tourne dans un autre conteneur, utilisez le nom du
+  service Docker, par exemple `http://9router:20128/v1`.
+- `NINE_ROUTER_API_KEY` : clé facultative envoyée en Bearer. Ne partagez pas cette valeur.
+- `NINE_ROUTER_MODEL` : modèle par défaut configuré dans 9Router. Cette valeur est requise.
+- `NINE_ROUTER_ANALYSIS_MODEL`, `NINE_ROUTER_FORMAT_MODEL` et `NINE_ROUTER_CV_MODEL` : remplacements
+  facultatifs du modèle pour chaque parcours ; vide, chaque variable utilise `NINE_ROUTER_MODEL`.
+- `OLLAMA_MODEL` : modèle conservé pour l'adaptateur Ollama, qui n'est pas utilisé par les parcours
+  actuels. Consultez le guide [Ollama](ollama.md) pour les détails de cet adaptateur.
 - `JOBPILOT_TOKEN` : secret partagé avec le script navigateur pour enregistrer des offres via l'API.
   Le script doit envoyer la même valeur dans l'en-tête `x-jobpilot-token` ; un jeton absent ou
   incorrect entraîne une réponse `401`. Remplacez la valeur d'exemple par un secret personnel.
-- `GEMINI_API_KEY` : clé d'API Google nécessaire aux appels du module Gemini. Gardez-la
-  confidentielle.
 - `CV_RENDERER_ROOT` : chemin absolu d'un runtime PDF portable privé. Par défaut :
   `data\cv-renderer\runtime` dans le projet. Préparez ce dossier comme indiqué ci-dessous, puis
   redémarrez le serveur après toute maintenance.
-- `GEMINI_MODEL` : modèle demandé par le module Gemini. Par défaut : `gemini-3.5-flash-lite`.
-- `GEMINI_ENVOI` : seule la valeur exacte `oui` autorise les appels du module Gemini. Toute autre
-  valeur, ou son absence, les bloque ; `non` est la valeur proposée dans l'exemple. Cette variable
-  ne désactive pas les appels Ollama.
 
-Les trois variables Gemini ne changent pas le moteur actuel : le parcours d'analyse utilise
-uniquement Ollama. Consultez le guide [Gemini](gemini.md) pour les limites et la confidentialité. Ne
-partagez ni ne versionnez `.env.local`. Redémarrez le serveur après toute modification.
+Les offres et CV envoyés aux fonctions IA transitent par 9Router et peuvent être transmis à un
+fournisseur distant selon le modèle sélectionné. Vérifiez la configuration et les règles de
+confidentialité du fournisseur. Ne partagez ni ne versionnez `.env.local`. Redémarrez le serveur
+après toute modification.
 
 ## Préparer le moteur PDF Windows
 
-Utilisez [MiKTeX portable](https://miktex.org/howto/portable-miktex),
-[Strawberry Perl portable](https://strawberryperl.com/releases.html) et
+Utilisez [MiKTeX portable](https://miktex.org/howto/portable-miktex) et
 [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows).
 Vérifiez les sommes de contrôle des archives avec celles publiées par leurs fournisseurs.
 
@@ -101,27 +102,57 @@ Ne remplacez pas ce lancement par une compilation sous le compte de l'applicatio
 Arrêtez JobPilot pendant l'installation et toute mise à jour du runtime. Ne pointez jamais
 `CV_RENDERER_ROOT` vers le dossier du projet, une installation partagée ou des données personnelles.
 
-Depuis le projet, créez `data\cv-renderer\runtime\miktex`, puis installez ou copiez **uniquement**
-le dossier `texmfs` d'une installation MiKTeX portable dans ce dossier. Extrayez Strawberry Perl
-portable dans `data\cv-renderer\runtime\perl`.
-
-Les chemins attendus sont :
-
-```text
-data\cv-renderer\runtime\miktex\texmfs\install\miktex\bin\x64\pdflatex.exe
-data\cv-renderer\runtime\miktex\texmfs\install\scripts\latexmk\latexmk.pl
-data\cv-renderer\runtime\perl\perl\bin\perl.exe
-```
-
-Installez latexmk dans cette copie privée, jamais dans l'installation partagée :
+Pour partir d'une installation locale **portable** déjà fonctionnelle, utilisez
+[le script PowerShell](../scripts/init-cv-sandbox.ps1) ou
+[sa variante Bash](../scripts/init-cv-sandbox.sh). MiKTeX doit contenir `texmfs` (ou le chemin
+fourni doit être `texmfs` lui-même). Perl et latexmk ne sont pas nécessaires.
 
 ```powershell
-$runtime = Join-Path $PWD 'data\cv-renderer\runtime'
-& "$runtime\perl\perl\bin\perl.exe" --version
-& "$runtime\miktex\texmfs\install\miktex\bin\x64\pdflatex.exe" --disable-installer --version
-& "$runtime\miktex\texmfs\install\miktex\bin\x64\miktex.exe" --disable-installer packages install latexmk
-Get-Command pwsh.exe
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable'
 ```
+
+Depuis Git Bash/MSYS2, ou WSL avec l'interopérabilité Windows et `pwsh.exe` sur le `PATH` :
+
+```bash
+bash scripts/init-cv-sandbox.sh 'C:\outils\miktex-portable'
+```
+
+Les scripts copient MiKTeX dans la variable d'environnement `CV_RENDERER_ROOT`, ou par défaut dans
+`data\cv-renderer\runtime`. Ils acceptent la jonction Scoop du dossier `config` mais refusent les
+liens dans les arbres copiés et tout chevauchement avec les sources. Seuls les fichiers de
+configuration TeX nécessaires sont repris depuis `config`, sans la configuration utilisateur MiKTeX.
+La copie ne télécharge rien et ne modifie ni la source ni `.env.local`. Elle reconstruit l'index
+privé et initialise pdfLaTeX avec un document synthétique hors sandbox, sans installation de
+packages ni shell escape. La compilation des CV reste isolée.
+
+Pour choisir une destination privée et lancer immédiatement la préparation isolée d'un CV autonome :
+
+```powershell
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable' `
+  -RuntimeDir 'C:\JobPilot-runtime' -MasterTex 'C:\prive\cv-maitre.tex'
+```
+
+```bash
+bash scripts/init-cv-sandbox.sh \
+  'C:\outils\miktex-portable' 'C:\JobPilot-runtime' 'C:\prive\cv-maitre.tex'
+```
+
+Enregistrez une destination personnalisée dans `CV_RENDERER_ROOT` de `.env.local`, puis redémarrez
+JobPilot. Le script ne lit pas `.env.local` : indiquez aussi ce chemin avec `-RuntimeDir` ou dans
+l'environnement du processus. Sans CV fourni, aucun manifeste n'est créé : effectuez la préparation
+ci-dessous pour activer les PDF. Pour remplacer un runtime existant, arrêtez JobPilot et fournissez
+le CV :
+
+```powershell
+pwsh -NoProfile -File .\scripts\init-cv-sandbox.ps1 `
+  -MiktexDir 'C:\outils\miktex-portable' -MasterTex 'C:\prive\cv-maitre.tex' -Replace
+```
+
+Le remplacement est préparé et testé dans un dossier séparé. L'ancien runtime est conservé si la
+préparation ou la vérification après déplacement échoue. La variante Bash accepte `--replace` après
+les trois chemins.
 
 Le compte exécutant JobPilot doit pouvoir lire ces fichiers, modifier les ACL du runtime privé et
 créer des AppContainers. Seul le workspace de la compilation est accordé en écriture au compilateur
@@ -142,7 +173,8 @@ npm run cv:preflight -- 'C:\chemin\prive\cv-maitre.tex' provision
 
 Le dernier argument `provision` autorise explicitement l'installation de packages manquants pendant
 une première compilation opérateur. Cette étape n'est jamais accessible depuis le navigateur et
-conserve shell escape désactivé. latexmk relance pdfLaTeX pour résoudre les références.
+conserve shell escape désactivé. pdfLaTeX est relancé jusqu'à stabilisation des références, avec un
+maximum de cinq passages.
 
 La commande compile ensuite le même CV dans l'AppContainer, **sans réseau et sans installation de
 packages**. Elle vérifie l'en-tête et le marqueur de fin du PDF, supprime les fichiers temporaires
@@ -163,7 +195,7 @@ sont plus confirmés à jour.
 
 ### Dépanner la préparation
 
-- Perl ou latexmk absent : vérifiez les chemins portables ci-dessus.
+- pdfLaTeX absent : vérifiez le dossier MiKTeX portable fourni au script.
 - Package manquant : relancez la préparation opérateur avec `provision`.
 - Police absente : installez-la dans le runtime TeX privé, pas seulement sur votre session Windows.
 - Document non autonome : retirez les références aux fichiers externes.

@@ -17,6 +17,7 @@ export function DescriptionPanel({ id, description }: { id: number; description:
   const [draft, setDraft] = useState(description);
   const [mode, setMode] = useState<"preview" | "source">("preview");
   const [proposal, setProposal] = useState<string | null>(null);
+  const [proposalModel, setProposalModel] = useState<string | null>(null);
   const [busy, setBusy] = useState<"format" | "save" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -45,13 +46,18 @@ export function DescriptionPanel({ id, description }: { id: number; description:
         body: JSON.stringify({ id, description: draft }),
       });
       const result = z
-        .object({ description: z.string().optional(), error: z.string().optional() })
+        .object({
+          description: z.string().optional(),
+          model: z.string().optional(),
+          error: z.string().optional(),
+        })
         .parse(await response.json());
       if (request !== requestId.current || !alive.current) return;
       if (!response.ok || result.description === undefined) {
         throw new Error(result.error || "La mise en forme a échoué.");
       }
       setProposal(result.description);
+      setProposalModel(result.model ?? null);
     } catch (e) {
       if (request === requestId.current && alive.current) {
         setError(e instanceof Error ? e.message : "La mise en forme a échoué.");
@@ -113,8 +119,8 @@ export function DescriptionPanel({ id, description }: { id: number; description:
       />
       {proposal !== null && (
         <p className="text-sm font-medium">
-          Proposition de mise en forme : acceptez pour enregistrer ou refusez pour conserver votre
-          texte.
+          Proposition générée par {proposalModel ?? "un modèle inconnu"} : acceptez pour enregistrer
+          ou refusez pour conserver votre texte.
         </p>
       )}
       {mode === "source" && (

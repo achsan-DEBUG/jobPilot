@@ -65,14 +65,14 @@ const generator = {
     _master: string,
     _suggestions: { section: string; apres: string }[],
     _description: string,
-  ) => "Synthetic LaTeX",
+  ) => ({ content: "Synthetic LaTeX", model: "synthetic/cv-model" }),
 };
 Object.defineProperty(globalThis, "__offerCvDb", { value: fakeDb });
 Object.defineProperty(globalThis, "__offerCvGenerator", { value: generator });
 
 const mocks: Record<string, string> = {
   "@/lib/db": "export const db = globalThis.__offerCvDb;",
-  "@/lib/generate-cv-ollama":
+  "@/lib/generate-cv":
     "export const generateCv = (...args) => globalThis.__offerCvGenerator.generate(...args);",
   "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
   "@/lib/cv-render": "export async function pruneCvPdfs() {}",
@@ -90,7 +90,7 @@ registerHooks({
 const { saveSuggestions, generateOfferCv, deleteOfferCv } = await import(
   pathToFileURL(resolve("app", "offres", "[id]", "actions.ts")).href
 );
-const { OllamaError } = await import(pathToFileURL(resolve("lib", "ollama-client.ts")).href);
+const { LlmError } = await import(pathToFileURL(resolve("lib", "llm-client.ts")).href);
 
 test("saves all suggestions atomically and rejects stale analysis", async () => {
   state.offer = { ...offer };
@@ -113,10 +113,12 @@ test("generates one linked CV from saved nonempty suggestions", async (t) => {
       assert.equal(cv, "Master");
       assert.deepEqual(suggestions, [{ section: "A", apres: "Saved" }]);
       assert.equal(description, "Context");
-      return "Synthetic LaTeX";
+      return { content: "Synthetic LaTeX", model: "synthetic/actual-cv-model" };
     },
   );
-  assert.deepEqual(await generateOfferCv({ id: 1, expected: analysis }), {});
+  assert.deepEqual(await generateOfferCv({ id: 1, expected: analysis }), {
+    model: "synthetic/actual-cv-model",
+  });
   assert.equal(created.length, 1);
   assert.equal(created[0].offerId, 1);
   assert.equal(created[0].content, "Synthetic LaTeX");
@@ -127,14 +129,14 @@ test("does not create a CV if inputs change during generation", async (t) => {
   created.length = 0;
   t.mock.method(generator, "generate", async () => {
     state.offer.description = "Changed";
-    return "Synthetic LaTeX";
+    return { content: "Synthetic LaTeX", model: "synthetic/cv-model" };
   });
   const result = await generateOfferCv({ id: 1, expected: analysis });
   assert.match(result.error ?? "", /changé/);
   assert.equal(created.length, 0);
 });
 
-test("does not call Ollama when all saved suggestions are empty", async (t) => {
+test("does not call the language model when all saved suggestions are empty", async (t) => {
   const parsed = JSON.parse(analysis);
   parsed.modificationsCV[0].apres = "";
   const empty = JSON.stringify(parsed);
@@ -151,8 +153,8 @@ test("reports a context overflow without creating a CV", async (t) => {
   state.offer = { ...offer };
   created.length = 0;
   t.mock.method(generator, "generate", async () => {
-    throw new OllamaError(
-      "Les données dépassent la fenêtre de contexte d’Ollama. Réduisez la description ou les suggestions avant de réessayer.",
+    throw new LlmError(
+      "Les données dépassent la fenêtre de contexte du modèle. Réduisez la description ou les suggestions avant de réessayer.",
     );
   });
   const result = await generateOfferCv({ id: 1, expected: analysis });

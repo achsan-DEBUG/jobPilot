@@ -31,8 +31,8 @@ server operations, persistence, and browser code in their existing layers.
 
 ## Runtime boundaries
 
-- Keep Prisma, environment secrets, Ollama/Gemini credentials, and server-only integrations out of
-  client components and `extension/`.
+- Keep Prisma, 9Router/Ollama credentials, and server-only integrations out of client components and
+  `extension/`.
 - Use server components by default. Add `"use client"` only for browser APIs, local interaction
   state, or event handlers that require it.
 - Keep mutations in server actions or route handlers. Validate form and request data before using

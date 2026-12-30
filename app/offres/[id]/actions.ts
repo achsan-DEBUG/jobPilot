@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { readStoredAnalysis, updateSuggestions } from "@/lib/cv-suggestions";
-import { generateCv } from "@/lib/generate-cv-ollama";
-import { OllamaError } from "@/lib/ollama-client";
+import { generateCv } from "@/lib/generate-cv";
+import { LlmError } from "@/lib/llm-client";
 import { logger } from "@/lib/logger";
 import { pruneCvPdfs } from "@/lib/cv-render";
 
@@ -62,7 +62,7 @@ export async function saveSuggestions(input: {
 export async function generateOfferCv(input: {
   id: number;
   expected: string;
-}): Promise<{ error?: string }> {
+}): Promise<{ error?: string; model?: string }> {
   logger.debug("Démarrage de la génération du CV associé à l’offre.");
   const parsed = z.object({ id: idSchema, expected: analysisSchema }).safeParse(input);
   if (!parsed.success) {
@@ -100,7 +100,7 @@ export async function generateOfferCv(input: {
       return { error: "Enregistrez au moins une suggestion non vide." };
     }
 
-    const content = await generateCv(master.content, suggestions, offer.description);
+    const generated = await generateCv(master.content, suggestions, offer.description);
     const created = await db.transaction(async (tx) => {
       const currentOffer = await tx.orm.JobOffer.where({ id }).first();
       const currentMaster = await tx.orm.CVVersion.where({ id: master.id }).first();
@@ -114,7 +114,7 @@ export async function generateOfferCv(input: {
         return false;
       await tx.orm.CVVersion.create({
         name: `CV – ${currentOffer.title} · ${currentOffer.company}`,
-        content,
+        content: generated.content,
         offerId: id,
       });
       return true;
@@ -125,18 +125,14 @@ export async function generateOfferCv(input: {
     }
     revalidatePath(`/offres/${id}`);
     revalidatePath("/cv");
-    return {};
+    return { model: generated.model };
   } catch (error) {
     logger.error(
       "Échec de la génération du CV.",
-      error instanceof OllamaError
-        ? "OllamaError"
-        : error instanceof Error
-          ? error.name
-          : "unknown",
+      error instanceof LlmError ? "LlmError" : error instanceof Error ? error.name : "unknown",
     );
-    if (error instanceof OllamaError) return { error: error.message };
-    return { error: "Génération impossible. Vérifiez Ollama et réessayez." };
+    if (error instanceof LlmError) return { error: error.message };
+    return { error: "Génération impossible. Vérifiez 9Router et réessayez." };
   }
 }
 
