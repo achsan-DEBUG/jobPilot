@@ -40,17 +40,18 @@ test("sends the master, suggestions, and contextual offer to 9Router", async (t)
       assert.match(body.messages[0].content, /Suggestion synthetic/);
       assert.match(body.messages[0].content, /Offer synthetic/);
       return Response.json({
+        model: "synthetic/reported-cv-model",
         choices: [{ message: { content: `\`\`\`latex\n${latex}\n\`\`\`` } }],
       });
     },
   );
-  assert.equal(
+  assert.deepEqual(
     await generateCv(
       "Master synthetic",
       [{ section: "A", apres: "Suggestion synthetic" }],
       "Offer synthetic",
     ),
-    latex,
+    { content: latex, model: "synthetic/reported-cv-model" },
   );
 });
 
@@ -59,7 +60,7 @@ test("normalizes doubled backslashes before LaTeX commands", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ choices: [{ message: { content: document.replaceAll("\\", "\\\\") } }] }),
   );
-  assert.equal(await generateCv("", [], ""), document);
+  assert.equal((await generateCv("", [], "")).content, document);
 });
 
 test("normalizes a doubled command after an already single backslash command", async (t) => {
@@ -73,7 +74,7 @@ test("normalizes a doubled command after an already single backslash command", a
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ choices: [{ message: { content: response } }] }),
   );
-  assert.equal(await generateCv("", [], ""), document);
+  assert.equal((await generateCv("", [], "")).content, document);
 });
 
 test("preserves line breaks and commands immediately following a line break", async (t) => {
@@ -81,7 +82,7 @@ test("preserves line breaks and commands immediately following a line break", as
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ choices: [{ message: { content: document } }] }),
   );
-  assert.equal(await generateCv("", [], ""), document);
+  assert.equal((await generateCv("", [], "")).content, document);
 });
 
 test("converts literal CRLF escape sequences to line breaks without adding blank lines", async (t) => {
@@ -90,7 +91,7 @@ test("converts literal CRLF escape sequences to line breaks without adding blank
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ choices: [{ message: { content: response } }] }),
   );
-  assert.equal(await generateCv("", [], ""), document);
+  assert.equal((await generateCv("", [], "")).content, document);
 });
 
 test("rejects incomplete or oversized LaTeX instead of returning a CV", async (t) => {

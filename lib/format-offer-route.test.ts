@@ -19,7 +19,7 @@ const mocks: Record<string, string> = {
     export async function formatOffer(source) {
       if (source === "timeout") throw new LlmError("Le délai de réponse de 9Router est dépassé.");
       if (source === "unexpected") throw new Error("synthetic-private-marker");
-      return \`### \${source}\`;
+      return { description: \`# \${source}\`, model: "synthetic/format-model" };
     }`,
   "@/lib/logger": "export const logger = { debug() {}, trace() {}, warn() {}, error() {} };",
 };
@@ -61,7 +61,10 @@ test("formats same-host requests even when Next.js uses an internal request URL"
       }),
     );
     assert.equal(response.status, 200, JSON.stringify(headers));
-    assert.deepEqual(await response.json(), { description: "### Mission" });
+    assert.deepEqual(await response.json(), {
+      description: "# Mission",
+      model: "synthetic/format-model",
+    });
   }
 });
 

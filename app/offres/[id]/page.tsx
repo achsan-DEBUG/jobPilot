@@ -202,13 +202,14 @@ export default async function Offre({
           summary={
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
               <div>
-                <p className="eyebrow">9Router{analysisModel ? ` · ${analysisModel}` : ""}</p>
+                <p className="eyebrow">
+                  {a
+                    ? a.model
+                      ? `Suggestions proposées par ${a.model}`
+                      : "Modèle des suggestions inconnu (analyse antérieure)"
+                    : `Modèle configuré : ${analysisModel ?? "non configuré"}`}
+                </p>
                 <h2 className="mt-1 text-xl">Analyse de votre candidature</h2>
-                {a && (
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                    Modèle de cette analyse : {a.model ?? "inconnu (analyse antérieure)"}
-                  </p>
-                )}
                 <p className="section-description">
                   Comparez l’annonce à votre CV maître et repérez les améliorations possibles.
                 </p>

@@ -44,8 +44,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Offre introuvable." }, { status: 404 });
   }
   try {
-    const description = await formatOffer(parsed.data.description);
-    return Response.json({ description });
+    const result = await formatOffer(parsed.data.description);
+    return Response.json(result);
   } catch (error) {
     logger.error(
       "Échec de la mise en forme de la description.",

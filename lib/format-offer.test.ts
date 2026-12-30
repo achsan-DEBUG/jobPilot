@@ -31,12 +31,13 @@ test("classifies indented original offer lines and formats them without rewritin
       assert.equal(body.response_format.type, "json_object");
       assert.match(body.messages[0].content, /Mission/);
       return Response.json({
+        model: "synthetic/reported-format-model",
         choices: [
           {
             message: {
               content: JSON.stringify({
                 lines: [
-                  { id: 0, kind: "heading" },
+                  { id: 0, kind: "heading", level: 1 },
                   { id: 1, kind: "bullet" },
                 ],
               }),
@@ -46,10 +47,10 @@ test("classifies indented original offer lines and formats them without rewritin
       });
     },
   );
-  assert.equal(
-    await formatOffer("\tMission\n    Créer des outils."),
-    "### Mission\n\n- Créer des outils.",
-  );
+  assert.deepEqual(await formatOffer("\tMission\n    Créer des outils."), {
+    description: "# Mission\n\n- Créer des outils.",
+    model: "synthetic/reported-format-model",
+  });
 });
 
 test("rejects malformed or incomplete classifications instead of changing the offer", async (t) => {

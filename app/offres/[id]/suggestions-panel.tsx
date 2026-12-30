@@ -87,7 +87,9 @@ export function SuggestionsPanel({
         setError(result.error);
         return;
       }
-      setMessage("CV généré et ajouté à cette offre. Vérifiez son contenu avant utilisation.");
+      setMessage(
+        `CV généré avec ${result.model ?? "un modèle inconnu"} et ajouté à cette offre. Vérifiez son contenu avant utilisation.`,
+      );
       router.refresh();
     } catch {
       setError("Génération impossible. Vérifiez 9Router et réessayez.");
@@ -199,7 +201,7 @@ export function SuggestionsPanel({
             ? "Importez un CV maître pour générer un CV."
             : !saved.some((value) => value.trim())
               ? "Enregistrez au moins une suggestion non vide pour générer un CV."
-              : "Le CV maître, les suggestions enregistrées et la description sont envoyés à 9Router, puis éventuellement au fournisseur du modèle. Vérifiez le CV généré."}
+              : "Le CV maître, les suggestions enregistrées et la description sont envoyés via 9Router au modèle configuré pour la génération. Vérifiez le CV généré."}
       </p>
       {message && (
         <p role="status" className="ok mt-3">

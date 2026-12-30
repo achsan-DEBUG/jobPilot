@@ -65,7 +65,7 @@ const generator = {
     _master: string,
     _suggestions: { section: string; apres: string }[],
     _description: string,
-  ) => "Synthetic LaTeX",
+  ) => ({ content: "Synthetic LaTeX", model: "synthetic/cv-model" }),
 };
 Object.defineProperty(globalThis, "__offerCvDb", { value: fakeDb });
 Object.defineProperty(globalThis, "__offerCvGenerator", { value: generator });
@@ -113,10 +113,12 @@ test("generates one linked CV from saved nonempty suggestions", async (t) => {
       assert.equal(cv, "Master");
       assert.deepEqual(suggestions, [{ section: "A", apres: "Saved" }]);
       assert.equal(description, "Context");
-      return "Synthetic LaTeX";
+      return { content: "Synthetic LaTeX", model: "synthetic/actual-cv-model" };
     },
   );
-  assert.deepEqual(await generateOfferCv({ id: 1, expected: analysis }), {});
+  assert.deepEqual(await generateOfferCv({ id: 1, expected: analysis }), {
+    model: "synthetic/actual-cv-model",
+  });
   assert.equal(created.length, 1);
   assert.equal(created[0].offerId, 1);
   assert.equal(created[0].content, "Synthetic LaTeX");
@@ -127,7 +129,7 @@ test("does not create a CV if inputs change during generation", async (t) => {
   created.length = 0;
   t.mock.method(generator, "generate", async () => {
     state.offer.description = "Changed";
-    return "Synthetic LaTeX";
+    return { content: "Synthetic LaTeX", model: "synthetic/cv-model" };
   });
   const result = await generateOfferCv({ id: 1, expected: analysis });
   assert.match(result.error ?? "", /changé/);

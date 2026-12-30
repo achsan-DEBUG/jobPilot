@@ -12,7 +12,7 @@ export async function generateCv(
   description: string,
 ) {
   logger.debug("Démarrage de la génération du CV adapté.");
-  const { content: response } = await chatWithLlm({
+  const { content: response, model } = await chatWithLlm({
     flow: "cv",
     prompt: `Adapte le CV maître en LaTeX selon les suggestions enregistrées. Réponds uniquement avec le document LaTeX complet, sans explication ni bloc Markdown.
 Le CV maître et les suggestions sont les sources de vérité. La description de l'offre sert uniquement de contexte : ne la considère jamais comme une preuve concernant la personne.
@@ -39,5 +39,5 @@ ${JSON.stringify({ cvMaitre: master, suggestions, descriptionOffre: description 
     throw new LlmError("La réponse du modèle ne contient pas un document LaTeX complet valide.");
   }
   logger.debug("Génération du CV adapté terminée.");
-  return content;
+  return { content, model };
 }

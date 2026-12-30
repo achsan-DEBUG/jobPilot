@@ -62,7 +62,7 @@ export async function saveSuggestions(input: {
 export async function generateOfferCv(input: {
   id: number;
   expected: string;
-}): Promise<{ error?: string }> {
+}): Promise<{ error?: string; model?: string }> {
   logger.debug("Démarrage de la génération du CV associé à l’offre.");
   const parsed = z.object({ id: idSchema, expected: analysisSchema }).safeParse(input);
   if (!parsed.success) {
@@ -100,7 +100,7 @@ export async function generateOfferCv(input: {
       return { error: "Enregistrez au moins une suggestion non vide." };
     }
 
-    const content = await generateCv(master.content, suggestions, offer.description);
+    const generated = await generateCv(master.content, suggestions, offer.description);
     const created = await db.transaction(async (tx) => {
       const currentOffer = await tx.orm.JobOffer.where({ id }).first();
       const currentMaster = await tx.orm.CVVersion.where({ id: master.id }).first();
@@ -114,7 +114,7 @@ export async function generateOfferCv(input: {
         return false;
       await tx.orm.CVVersion.create({
         name: `CV – ${currentOffer.title} · ${currentOffer.company}`,
-        content,
+        content: generated.content,
         offerId: id,
       });
       return true;
@@ -125,7 +125,7 @@ export async function generateOfferCv(input: {
     }
     revalidatePath(`/offres/${id}`);
     revalidatePath("/cv");
-    return {};
+    return { model: generated.model };
   } catch (error) {
     logger.error(
       "Échec de la génération du CV.",
